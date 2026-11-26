@@ -125,6 +125,115 @@
             #push-ask > div { margin-bottom: env(safe-area-inset-bottom); }
         }
 
+
+        /* ---- full-screen board studio ---- */
+        .bd-fs-on:not(.hidden) { position: fixed !important; inset: 0; z-index: 55; background: #eef0f4; animation: none !important; display: flex; flex-direction: column; margin: 0 !important; padding: 0 !important; }
+        #admin-board-container.bd-fs-on > #board-wrap:not(.hidden) { flex: 1 1 auto; min-height: 0; display: flex; position: relative; }
+        #teacher-board-mount { flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; }
+        .bd-fs-on #student-board-mount { flex: 1 1 auto; min-height: 0; min-width: 0; }
+        #bdfs-holder { display: none; }
+        .bs { position: relative; height: 100%; background: #eef0f4; overflow: hidden; font-family: inherit; }
+        .bs .hidden { display: none !important; }
+        .bs-isl { background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; box-shadow: 0 2px 10px rgba(16,24,40,.08), 0 1px 2px rgba(16,24,40,.06); }
+        .bs-top { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 30; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+        .bs-top > .bs-isl { pointer-events: auto; display: flex; align-items: center; gap: 4px; padding: 5px; min-width: 0; height: 50px; }
+        .bs-btn { height: 38px; min-width: 38px; padding: 0 10px; border: 0; border-radius: 11px; background: transparent; color: #344054; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; white-space: nowrap; flex: none; }
+        .bs-btn:hover { background: #f2f4f7; }
+        .bs-btn.primary { background: #4f46e5; color: #fff; } .bs-btn.primary:hover { background: #4338ca; }
+        .bs-btn.danger { background: #dc2626; color: #fff; } .bs-btn.danger:hover { background: #b91c1c; }
+        .bs-btn.dark { background: #101828; color: #fff; } .bs-btn.dark:hover { background: #1d2939; }
+        .bs-btn.on { background: #eef2ff; color: #4338ca; }
+        .bs-btn.dark.on { background: #4f46e5; color: #fff; }
+        .bs-sel { height: 38px; border: 1px solid #e4e7ec; border-radius: 11px; padding: 0 28px 0 10px; font-weight: 600; font-size: 14px; background-color: #fff; min-width: 0; max-width: 11rem; flex: 0 1 auto; }
+        .bs-vr { width: 1px; height: 24px; background: #e4e7ec; margin: 0 4px; flex: none; }
+        .bs-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #f2f4f7; color: #475467; white-space: nowrap; flex: none; }
+        .bs-pill.live { background: #fef3f2; color: #b42318; } .bs-pill.err { background: #fffaeb; color: #b54708; }
+        .bs-pill .bd-dot { width: 8px; height: 8px; border-radius: 50%; background: #98a2b3; }
+        .bs-pill.live .bd-dot { background: #ef4444; } .bs-pill.err .bd-dot { background: #f59e0b; }
+        .bs-online { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: #667085; padding: 0 4px; white-space: nowrap; }
+        .bs-online svg { width: 16px; height: 16px; }
+        .bs-lesson { font-size: 12px; font-weight: 600; color: #067647; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; }
+        .bs-sw { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px; border-radius: 11px; cursor: pointer; font-size: 13px; font-weight: 600; color: #344054; user-select: none; flex: none; }
+        .bs-sw:hover { background: #f2f4f7; }
+        .bs-sw input { position: absolute; opacity: 0; pointer-events: none; }
+        .bs-sw-track { width: 34px; height: 20px; border-radius: 999px; background: #d0d5dd; position: relative; transition: background .15s; flex: none; }
+        .bs-sw-track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s; }
+        .bs-sw input:checked + .bs-sw-track { background: #12b76a; } .bs-sw input:checked + .bs-sw-track::after { transform: translateX(14px); }
+        .bs-dock { position: absolute; left: 10px; top: 70px; z-index: 25; width: 54px; padding: 6px; }
+        .bs-col { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .bs-t { width: 40px; height: 40px; border: 0; border-radius: 11px; background: transparent; color: #475467; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+        .bs-t:hover { background: #f2f4f7; } .bs-t.on { background: #4f46e5; color: #fff; }
+        .bs-sep { width: 26px; height: 1px; background: #e4e7ec; margin: 4px 0; }
+        .bs-shapes-wrap { position: relative; }
+        .bs-fly { position: absolute; left: 50px; top: -4px; display: flex; gap: 2px; padding: 5px; z-index: 40; }
+        .bs-hist { position: absolute; left: 10px; bottom: 12px; z-index: 25; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+        .bs-props { position: absolute; top: 66px; left: 50%; transform: translateX(-50%); z-index: 24; display: flex; align-items: center; gap: 12px; padding: 7px 14px; max-width: calc(100% - 150px); }
+        .bs-props .bd-colors { display: flex; align-items: center; gap: 7px; }
+        .bs-props .bd-color { width: 24px; height: 24px; flex: none; }
+        .bs-props > * { flex: none; }
+        .bs-props .bd-color-input { width: 26px; height: 26px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+        .bs-props .bs-size { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: #667085; }
+        .bs-props .bd-size { width: 96px; min-height: 0; }
+        .bs-props .bs-fillck { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #667085; cursor: pointer; }
+        .bs-pages { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 24; display: flex; align-items: center; gap: 2px; padding: 5px; white-space: nowrap; }
+        .bs-pages .bd-page-label { min-width: 64px; text-align: center; font-size: 13px; font-weight: 700; color: #344054; padding: 0 6px; }
+        .bs-pages .bs-note { font-size: 12px; color: #98a2b3; padding: 0 10px 0 4px; }
+        .bs-menu { position: absolute; top: 64px; right: 10px; z-index: 40; width: 262px; padding: 6px; }
+        .bs-mi { display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; font-size: 14px; font-weight: 500; color: #344054; cursor: pointer; text-align: left; }
+        .bs-mi:hover { background: #f2f4f7; } .bs-mi.warn { color: #b42318; } .bs-mi svg { width: 18px; height: 18px; flex: none; color: #667085; } .bs-mi.warn svg { color: #b42318; }
+        .bs-mrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 40px; padding: 0 10px; font-size: 14px; color: #344054; }
+        .bs-mrow select { height: 30px; border: 1px solid #e4e7ec; border-radius: 8px; padding: 0 8px; background: #fff; font-size: 13px; }
+        .bs-mfoot { font-size: 10px; color: #98a2b3; padding: 6px 10px 2px; word-break: break-all; line-height: 1.3; }
+        .bs .bd-stage { position: absolute !important; inset: 0; padding: 112px 14px 70px 80px !important; display: flex; align-items: center; justify-content: center; background: transparent !important; background-image: radial-gradient(#c9ced8 1.2px, transparent 1.2px) !important; background-size: 22px 22px; }
+        .bs .bd-frame { box-shadow: 0 8px 30px rgba(16,24,40,.14), 0 0 0 1px rgba(16,24,40,.06); border-radius: 4px; }
+        .bs-empty { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(238,240,244,.92); padding: 24px; text-align: center; }
+        .bs-empty > div { background: #fff; border-radius: 20px; padding: 28px 32px; box-shadow: 0 8px 30px rgba(16,24,40,.12); max-width: 22rem; }
+        .bs-empty b { display: block; font-size: 18px; color: #101828; margin-bottom: 6px; }
+        .bs-empty span { font-size: 14px; color: #667085; }
+        .bs .bd-fmt { position: absolute; top: 66px; left: 80px; right: 14px; z-index: 26; border-radius: 14px; border: 1px solid #e4e7ec; box-shadow: 0 6px 20px rgba(16,24,40,.14); background: #fff !important; padding-top: 8px; }
+        .bs .bd-fmt:not(.hidden) ~ .bs-props { display: none; }
+        .bs .bd-toast { bottom: 70px !important; }
+        @media (max-width: 767px) {
+            .bs-top { left: 6px; right: 6px; top: 6px; gap: 6px; }
+            .bs-top > .bs-isl { height: 46px; padding: 4px; }
+            .bs-lbl, .bs-sw-txt, .bs-pill .bs-pt, .bs-lesson { display: none; }
+            .bs-sel { max-width: 5rem; padding: 0 18px 0 8px; font-size: 13px; }
+            .bs-btn { padding: 0 8px; min-width: 36px; }
+            .bs-top .bs-vr { display: none; }
+            .bs-sw { padding: 0 4px; }
+            .bs-top > .bs-isl:first-child { flex: 0 1 auto; }
+            .bs-top > .bs-isl:last-child { flex: none; }
+            .bs .bd-stage { padding: 100px 8px 66px 68px !important; }
+            .bs-dock { left: 6px; top: 62px; width: 50px; padding: 4px; }
+            .bs-hist { left: 6px; bottom: 10px; padding: 4px; }
+            .bs-t { width: 38px; height: 38px; }
+            .bs-props { top: 58px; gap: 8px; padding: 6px 10px; left: 64px; right: 6px; transform: none; max-width: none; overflow-x: auto; }
+            .bs-props .bd-size { width: 70px; }
+            .bs .bd-fmt { top: 58px; left: 64px; right: 6px; }
+            .bs-pages { left: calc(50% + 28px); bottom: 10px; }
+            .bs-menu { top: 56px; right: 6px; }
+        }
+        @media (max-height: 560px) { .bs-col { display: grid; grid-template-columns: repeat(2, 38px); } .bs-dock { width: 94px; } .bs-fly { left: 98px; } .bs .bd-stage { padding-left: 120px !important; } }
+        .bd-drawer { display: none; flex: none; width: 25rem; flex-direction: column; background: #fff; border-left: 1px solid #e5e7eb; min-height: 0; }
+        .bd-drawer.open { display: flex; }
+        .bd-drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid #f1f5f9; font-size: 16px; }
+        .bd-drawer-head button { border: 0; background: #f3f4f6; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; }
+        .bd-drawer-tabs { display: flex; gap: 4px; padding: 8px 10px; border-bottom: 1px solid #f1f5f9; }
+        .bd-drawer-tabs button { flex: 1; padding: 8px 4px; border: 0; border-radius: 10px; background: #f3f4f6; color: #4b5563; font-weight: 600; font-size: 13px; cursor: pointer; }
+        .bd-drawer-tabs button.on { background: #4f46e5; color: #fff; }
+        .bd-drawer-pane { flex: 1 1 auto; overflow-y: auto; padding: 12px 14px; min-height: 0; }
+        .bd-drawer-pane.hidden { display: none; }
+        .bdd-row { border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px; background: #fff; }
+        .bdd-row .t { font-weight: 600; font-size: 14px; color: #111827; }
+        .bdd-row .m { font-size: 12px; color: #6b7280; margin: 2px 0 8px; }
+        .bdd-row .b { display: flex; gap: 6px; }
+        .bdd-row .b button { flex: 1; padding: 7px 6px; font-size: 13px; font-weight: 600; border-radius: 9px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; }
+        .bdd-row .b button.go { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+        @media (max-width: 1023px) { .bd-drawer { position: absolute; right: 0; top: 0; bottom: 0; width: min(25rem, 92vw); z-index: 60; box-shadow: -10px 0 28px rgba(0,0,0,.22); } }
+        /* student: the live exercise slot becomes the drawer */
+        @media (min-width: 1024px) { #student-board-container.bd-fs-on:not(.hidden) { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) auto; } #student-board-container.bd-fs-on > #student-live-ex-slot:not(.hidden):not(.bd-closed) { position: static; width: 30rem; height: 100%; box-shadow: none; grid-column: 2; grid-row: 1; } #student-board-container.bd-fs-on > #student-board-mount { grid-column: 1; grid-row: 1; } }
+        .bd-fs-on > #student-live-ex-slot { box-sizing: border-box; position: fixed; right: 0; top: 60px; bottom: 0; width: min(30rem, 100vw); z-index: 60; background: #fff; border-left: 1px solid #e5e7eb; box-shadow: -10px 0 28px rgba(0,0,0,.22); overflow-y: auto; padding: 12px; margin: 0 !important; }
+        .bd-fs-on > #student-live-ex-slot.hidden, .bd-fs-on > #student-live-ex-slot.bd-closed { display: none !important; }
         /* ---- tile home (launcher) ---- */
         #launcher { display: none; max-width: 1100px; margin: 0 auto; padding: 18px 16px 40px; }
         body.home-mode #launcher { display: block; }
@@ -513,17 +622,28 @@
             </div>
 
             <!-- Admin: Live Board Tab -->
-            <div id="admin-board-container" class="hidden fade-in space-y-4">
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex flex-wrap items-center gap-3">
-                    <select id="board-class-select" onchange="window.adminBoardClassChange()" class="dynamic-class-select px-4 py-2 border border-gray-300 rounded-lg"><option value="" disabled selected>Select Class</option></select>
-                    <button id="board-live-btn" onclick="window.adminBoardToggleLive()" class="hidden px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white">Go live</button>
-                    <p class="text-xs text-gray-500 flex-1 min-w-[14rem]">You can prepare the board before class. Press <b>Go live</b> and students of that class see it in their <b>Live Board</b> tab, in real time.</p>
+            <div id="admin-board-container" class="hidden fade-in">
+                <div id="bdfs-holder">
+                    <select id="board-class-select" onchange="window.adminBoardClassChange()" class="dynamic-class-select bs-sel"><option value="" disabled selected>Select class</option></select>
+                    <button id="board-live-btn" onclick="window.adminBoardToggleLive()" class="bs-btn primary hidden">Go live</button>
+                    <div id="board-empty-msg" class="bs-empty"><div><b>Choose a class</b><span>Pick the class at the top to open its board. You can prepare the board before the lesson, then press Go live.</span></div></div>
                 </div>
-                <p id="board-empty-msg" class="text-center text-gray-500 py-10 bg-white rounded-xl border border-dashed border-gray-300">Choose a class to open its board.</p>
-                <div id="board-wrap" class="hidden">
-                    <div class="grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_22rem] items-start">
-                        <div id="teacher-board-mount"></div>
-                        <div id="live-ex-panel" class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+                <div id="board-wrap">
+                    <div id="teacher-board-mount"></div>
+                    <aside id="bd-drawer" class="bd-drawer">
+                        <div class="bd-drawer-head"><b>Lesson tools</b><button type="button" onclick="window.bdDrawerToggle(false)" title="Close">&#10005;</button></div>
+                        <div class="bd-drawer-tabs">
+                            <button type="button" data-dt="ex" class="on">&#128221; Exercises</button>
+                            <button type="button" data-dt="live">&#128308; Live</button>
+                            <button type="button" data-dt="less">&#128218; Lessons</button>
+                        </div>
+                        <div id="bdd-ex" class="bd-drawer-pane">
+                            <input id="bdd-search" type="search" placeholder="Search exercises..." class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm mb-2">
+                            <p class="text-xs text-gray-500 mb-2">Send an exercise to every student on the board, or give it as homework. Exercises assigned to this class are listed first.</p>
+                            <div id="bdd-ex-list" class="space-y-2"></div>
+                        </div>
+                        <div id="bdd-live" class="bd-drawer-pane hidden">
+                        <div id="live-ex-panel" class="p-0">
                             <h3 class="font-bold text-gray-900 mb-1">Live exercise</h3>
                             <div id="live-ex-setup">
                                 <p class="text-xs text-gray-500 mb-3">Explain on the board, then send an exercise to every student. They answer on their own screen and you see the answers appear here.</p>
@@ -540,7 +660,16 @@
                                 <div id="live-ex-students" class="space-y-2 max-h-[28rem] overflow-y-auto"></div>
                             </div>
                         </div>
-                    </div>
+                        </div>
+                        <div id="bdd-less" class="bd-drawer-pane hidden">
+                            <p class="text-xs text-gray-500 mb-3">A board lesson is the pages you drew plus its exercises. Save the current board, or open one you saved before.</p>
+                            <div class="space-y-2">
+                                <button type="button" onclick="window.bdBoardAct('savebd')" class="w-full px-4 py-2.5 text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">&#128190; Save / Open lesson</button>
+                                <button type="button" onclick="window.bdBoardAct('notes')" class="w-full px-4 py-2.5 text-sm font-medium rounded-lg border border-gray-300 bg-white hover:bg-gray-50">&#9660; Prep board (only you see it)</button>
+                                <button type="button" onclick="window.bdBoardAct('clrstu')" class="w-full px-4 py-2.5 text-sm font-medium rounded-lg border border-gray-300 bg-white hover:bg-gray-50">Clear student drawings</button>
+                            </div>
+                        </div>
+                    </aside>
                 </div>
             </div>
 
@@ -3826,6 +3955,7 @@ class Board {
 
     // ---------- DOM ----------
     build() {
+        if (!this.opts.prep) { this.buildStudio(); return; }
         const T = this.isT;
         const toolBtn = (tool, title) => `<button type="button" class="bd-btn" data-tool="${tool}" title="${title}">${bdIcon(tool === 'ell' ? 'ell' : tool)}</button>`;
         const act = (a, icon, title, extra = '') => `<button type="button" class="bd-btn ${extra}" data-act="${a}" title="${title}">${bdIcon(icon)}</button>`;
@@ -3872,34 +4002,7 @@ class Board {
                 </div>
             </div>
                 <div class="bd-fmt hidden flex flex-wrap items-center gap-1.5 px-2 pb-2 bg-gray-50 border-b border-gray-200">
-                    <select class="bd-f-font border border-gray-300 rounded-md px-1.5 py-1 bg-white text-sm" title="Font">
-                        <option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Typewriter</option><option value="hand">Handwriting</option><option value="ar">Arabic (Naskh)</option>
-                    </select>
-                    <button type="button" class="bd-fb" data-fmt="smaller" title="Smaller text">A&minus;</button>
-                    <input type="number" class="bd-f-size w-14 border border-gray-300 rounded-md px-1 py-1 text-sm text-center" min="8" max="240" title="Text size">
-                    <button type="button" class="bd-fb" data-fmt="bigger" title="Bigger text">A+</button>
-                    <span class="bd-sep"></span>
-                    <button type="button" class="bd-fb font-bold" data-fmt="b" title="Bold (Ctrl+B)">B</button>
-                    <button type="button" class="bd-fb italic" data-fmt="i" title="Italic (Ctrl+I)">I</button>
-                    <button type="button" class="bd-fb underline" data-fmt="u" title="Underline (Ctrl+U)">U</button>
-                    <span class="bd-sep"></span>
-                    <button type="button" class="bd-fb" data-fmt="al-left" title="Align left"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 2h14M1 6h9M1 10h12"/></svg></button>
-                    <button type="button" class="bd-fb" data-fmt="al-center" title="Centre"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 2h14M4 6h8M2 10h12"/></svg></button>
-                    <button type="button" class="bd-fb" data-fmt="al-right" title="Align right"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 2h14M6 6h9M3 10h12"/></svg></button>
-                    <span class="bd-sep"></span>
-                    <button type="button" class="bd-fb" data-fmt="ul" title="Bullet list">&bull; List</button>
-                    <button type="button" class="bd-fb" data-fmt="ol" title="Numbered list">1. List</button>
-                    <span class="bd-sep"></span>
-                    <span class="text-xs text-gray-500" title="Select some words in the text box first to colour only those words">Colour / highlight words:</span>
-                    ${BD_HL.map(c => `<button type="button" class="bd-hl" data-hl="${c}" style="background:${c || 'repeating-linear-gradient(45deg,#fff,#fff 3px,#e5e7eb 3px,#e5e7eb 5px)'}" title="${c ? 'Highlight' : 'No highlight'}"></button>`).join('')}
-                    <span class="bd-sep"></span>
-                    <select class="bd-f-wrap border border-gray-300 rounded-md px-1.5 py-1 bg-white text-sm" title="Box width: wrap long text">
-                        <option value="">Width: auto</option><option value="400">Narrow</option><option value="600">Medium</option><option value="800">Wide</option><option value="1000">Wider</option><option value="1300">Full</option>
-                    </select>
-                    <button type="button" class="bd-fb" data-fmt="sym" title="Symbols and phonetic (IPA) characters">&Omega; Symbols</button>
-                    <span class="bd-f-scope text-[11px] font-semibold text-indigo-600"></span>
-                    <button type="button" class="bd-fb bd-f-done hidden" data-fmt="done" style="background:#16a34a;color:#fff;border-color:#16a34a" title="Finish editing (Ctrl+Enter)">&#10003; Done</button>
-                    <div class="bd-sym">${BD_SYMBOLS.map(x => `<button type="button" data-sym="${x}">${x}</button>`).join('')}</div>
+                    ${Board.FMT_HTML()}
                 </div>
             <div class="bd-stage relative bg-gray-200 flex items-center justify-center p-2 sm:p-3 overflow-hidden">
                 <div class="bd-frame relative shadow-md bg-white" style="width:800px;height:450px">
@@ -3931,9 +4034,157 @@ class Board {
         this.toast = q('.bd-toast');
     }
 
+
+    static FMT_HTML() {
+        return `
+                    <select class="bd-f-font border border-gray-300 rounded-md px-1.5 py-1 bg-white text-sm" title="Font">
+                        <option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Typewriter</option><option value="hand">Handwriting</option><option value="ar">Arabic (Naskh)</option>
+                    </select>
+                    <button type="button" class="bd-fb" data-fmt="smaller" title="Smaller text">A&minus;</button>
+                    <input type="number" class="bd-f-size w-14 border border-gray-300 rounded-md px-1 py-1 text-sm text-center" min="8" max="240" title="Text size">
+                    <button type="button" class="bd-fb" data-fmt="bigger" title="Bigger text">A+</button>
+                    <span class="bd-sep"></span>
+                    <button type="button" class="bd-fb font-bold" data-fmt="b" title="Bold (Ctrl+B)">B</button>
+                    <button type="button" class="bd-fb italic" data-fmt="i" title="Italic (Ctrl+I)">I</button>
+                    <button type="button" class="bd-fb underline" data-fmt="u" title="Underline (Ctrl+U)">U</button>
+                    <span class="bd-sep"></span>
+                    <button type="button" class="bd-fb" data-fmt="al-left" title="Align left"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 2h14M1 6h9M1 10h12"/></svg></button>
+                    <button type="button" class="bd-fb" data-fmt="al-center" title="Centre"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 2h14M4 6h8M2 10h12"/></svg></button>
+                    <button type="button" class="bd-fb" data-fmt="al-right" title="Align right"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 2h14M6 6h9M3 10h12"/></svg></button>
+                    <span class="bd-sep"></span>
+                    <button type="button" class="bd-fb" data-fmt="ul" title="Bullet list">&bull; List</button>
+                    <button type="button" class="bd-fb" data-fmt="ol" title="Numbered list">1. List</button>
+                    <span class="bd-sep"></span>
+                    <span class="text-xs text-gray-500" title="Select some words in the text box first to colour only those words">Colour / highlight words:</span>
+                    ${BD_HL.map(c => `<button type="button" class="bd-hl" data-hl="${c}" style="background:${c || 'repeating-linear-gradient(45deg,#fff,#fff 3px,#e5e7eb 3px,#e5e7eb 5px)'}" title="${c ? 'Highlight' : 'No highlight'}"></button>`).join('')}
+                    <span class="bd-sep"></span>
+                    <select class="bd-f-wrap border border-gray-300 rounded-md px-1.5 py-1 bg-white text-sm" title="Box width: wrap long text">
+                        <option value="">Width: auto</option><option value="400">Narrow</option><option value="600">Medium</option><option value="800">Wide</option><option value="1000">Wider</option><option value="1300">Full</option>
+                    </select>
+                    <button type="button" class="bd-fb" data-fmt="sym" title="Symbols and phonetic (IPA) characters">&Omega; Symbols</button>
+                    <span class="bd-f-scope text-[11px] font-semibold text-indigo-600"></span>
+                    <button type="button" class="bd-fb bd-f-done hidden" data-fmt="done" style="background:#16a34a;color:#fff;border-color:#16a34a" title="Finish editing (Ctrl+Enter)">&#10003; Done</button>
+                    <div class="bd-sym">${BD_SYMBOLS.map(x => `<button type="button" data-sym="${x}">${x}</button>`).join('')}</div>
+`;
+    }
+
+    buildStudio() {
+        const T = this.isT, I = n => bdIcon(n), studio = this.studio = true;
+        const S = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 pointer-events-none">${d}</svg>`;
+        const P = {
+            home: S('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>'),
+            more: S('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
+            hand: S('<path d="M8 13V6a1.5 1.5 0 013 0v5m0-6a1.5 1.5 0 013 0v6m0-4a1.5 1.5 0 013 0v7a6 6 0 01-6 6h-1a6 6 0 01-5-3l-2-4a1.5 1.5 0 012.5-1.5L8 14"/>'),
+            plus: S('<path d="M12 5v14M5 12h14"/>'),
+            left: S('<path d="M15 6l-6 6 6 6"/>'),
+            right: S('<path d="M9 6l6 6-6 6"/>'),
+            panel: S('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/>'),
+            shapes: S('<rect x="3" y="11" width="9" height="9" rx="1.5"/><circle cx="16.5" cy="8" r="4.5"/>'),
+            clip: S('<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>'),
+            save: S('<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/>'),
+            layers: S('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),
+            eraseall: S('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'),
+            page: S('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/>')
+        };
+        const tool = (t, title) => `<button type="button" class="bs-t" data-tool="${t}" title="${title}" aria-label="${title}">${I(t)}</button>`;
+        const mi = (act, icon, label, extra = '') => `<button type="button" class="bs-mi ${extra}" data-act="${act}">${icon}<span>${label}</span></button>`;
+        const isTeacherMount = this.mount.id === 'teacher-board-mount', isStudentMount = this.mount.id === 'student-board-mount';
+        this.mount.innerHTML = `
+        <div class="bd-root bs">
+            <div class="bs-top">
+                <div class="bs-isl">
+                    ${isTeacherMount || isStudentMount ? `<button type="button" class="bs-btn" data-home title="Back to the home screen" aria-label="Home">${P.home}</button><span class="bs-vr"></span>` : ''}
+                    ${T ? '<span class="bs-slot-class"></span>' : '<b class="bs-lbl" style="font-size:15px;color:#101828;padding:0 6px">Live Board</b>'}
+                    <span class="bd-pill bs-pill"><span class="bd-dot"></span><span class="bd-pill-text bs-pt">Offline</span></span>
+                    <span class="bd-online bs-online hidden">${I('users')}<span class="bd-online-n">0</span></span>
+                    <span class="bd-lesson-name bs-lesson hidden"></span>
+                </div>
+                <div class="bs-isl">
+                    ${T ? `<label class="bs-sw" title="Let students draw on the board"><input type="checkbox" class="bd-allow"><span class="bs-sw-track"></span><span class="bs-sw-txt">Students draw</span></label><span class="bs-vr"></span><span class="bs-slot-live"></span>
+                    <button type="button" id="${isTeacherMount ? 'bd-drawer-btn' : ''}" class="bs-btn dark" onclick="window.bdDrawerToggle && window.bdDrawerToggle()" title="Exercises, live results and lessons">${P.panel}<span class="bs-lbl">Lesson</span></button>`
+                    : `<button type="button" class="bs-btn bd-hand" data-act="hand" title="Raise your hand">${P.hand}<span class="bs-lbl">Raise hand</span></button>
+                    <button type="button" id="${isStudentMount ? 'bd-s-drawer-btn' : ''}" class="bs-btn dark" style="display:none" onclick="window.bdStudentDrawer && window.bdStudentDrawer()" title="Show the exercise">${P.panel}<span class="bs-lbl">Exercise</span></button>`}
+                    <button type="button" class="bs-btn" data-more title="More" aria-label="More">${P.more}</button>
+                </div>
+            </div>
+            <div class="bs-menu bs-isl hidden">
+                ${T ? `${mi('savebd', P.save, 'Save / Open lesson')}${mi('notes', P.layers, 'Prep board (only you see it)')}${mi('clrstu', P.eraseall, 'Clear student drawings')}
+                <div class="bs-sep" style="width:auto;margin:4px 8px"></div>
+                <div class="bs-mrow"><span>Background</span><select class="bd-bg"><option value="white">Plain</option><option value="grid">Grid</option><option value="lines">Lined</option><option value="dots">Dots</option></select></div>
+                ${mi('clear', I('trash'), 'Clear this page', 'warn')}${mi('delpage', P.page, 'Delete this page', 'warn')}
+                <div class="bs-sep" style="width:auto;margin:4px 8px"></div>` : ''}
+                ${mi('download', I('download'), 'Save page as image')}${mi('full', I('full'), 'Fullscreen')}
+                <div class="bs-mfoot"><span class="bd-diag"></span></div>
+            </div>
+            <div class="bd-tools bs-dock bs-isl">
+                <div class="bd-grp-draw bs-col">
+                    ${T ? tool('select', 'Select and move (V)') : ''}
+                    ${tool('pen', 'Pen (P)')}${tool('hl', 'Highlighter (H)')}${tool('eraser', 'Eraser (E)')}${tool('text', 'Text (T)')}
+                    <div class="bs-shapes-wrap">
+                        <button type="button" class="bs-t bs-shapes" data-flyout title="Shapes" aria-label="Shapes">${P.shapes}</button>
+                        <div class="bs-fly bs-isl hidden">${tool('line', 'Line')}${tool('arrow', 'Arrow')}${tool('rect', 'Rectangle')}${tool('ell', 'Ellipse')}${tool('tri', 'Triangle')}</div>
+                    </div>
+                    ${T ? `<span class="bs-sep"></span>
+                    <button type="button" class="bs-t" data-act="image" title="Insert image (or paste one)" aria-label="Insert image">${I('image')}</button>
+                    ${tool('laser', 'Laser pointer (L)')}
+                    <input type="file" accept="image/*" class="bd-file hidden">` : ''}
+                </div>
+            </div>
+            <div class="bs-hist bs-isl">
+                <button type="button" class="bs-t" data-act="undo" title="Undo (Ctrl+Z)" aria-label="Undo">${I('undo')}</button>
+                <button type="button" class="bs-t" data-act="redo" title="Redo (Ctrl+Y)" aria-label="Redo">${I('redo')}</button>
+                <button type="button" class="bs-t" data-act="paste" title="Paste text or an image (or press Ctrl+V)" aria-label="Paste">${P.clip}</button>
+            </div>
+            <div class="bd-fmt hidden flex flex-wrap items-center gap-1.5 px-2 pb-2"></div>
+            <div class="bs-props bs-isl">
+                <div class="bd-colors">${BD.COLORS.map(c => `<button type="button" class="bd-color" data-color="${c}" style="background:${c}" title="${c}"></button>`).join('')}<input type="color" class="bd-color-input" value="#111827" title="Custom colour"></div>
+                <span class="bs-vr"></span>
+                <label class="bs-size" title="Thickness / text size"><span>Size</span><input type="range" class="bd-size" min="1" max="24" value="4"></label>
+                <label class="bs-fillck bs-fillwrap" title="Fill shapes"><input type="checkbox" class="bd-fill w-3.5 h-3.5"> Fill</label>
+            </div>
+            <div class="bd-stage">
+                <div class="bd-frame relative bg-white" style="width:800px;height:450px">
+                    <canvas class="bd-canvas block w-full h-full"></canvas>
+                    <div class="bd-overlay absolute inset-0 pointer-events-none"></div>
+                    <div class="bd-wait hidden absolute inset-0 flex items-center justify-center text-center p-6 pointer-events-none">
+                        <div class="bg-white/90 rounded-xl px-6 py-4 shadow text-gray-600"><p class="font-semibold text-gray-800 mb-1">Waiting for your teacher</p><p class="text-sm">The board will appear here as soon as the lesson starts.</p></div>
+                    </div>
+                </div>
+            </div>
+            <div class="bs-pages bs-isl">
+                ${T ? `<button type="button" class="bs-t" data-act="prev" title="Previous page" aria-label="Previous page">${P.left}</button>` : ''}
+                <span class="bd-page-label">Page 1 / 1</span>
+                ${T ? `<button type="button" class="bs-t" data-act="next" title="Next page" aria-label="Next page">${P.right}</button><span class="bs-vr"></span><button type="button" class="bs-t" data-act="addpage" title="New page" aria-label="New page">${P.plus}</button>` : `<span class="bs-note">follows your teacher</span>`}
+            </div>
+            <div class="bd-toast hidden absolute right-4 bg-gray-900 text-white text-sm rounded-lg px-4 py-2 shadow-lg"></div>
+        </div>`;
+        // text-format bar: reuse the existing markup block so every text feature keeps working
+        const fmt = this.mount.querySelector('.bd-fmt'); fmt.innerHTML = Board.FMT_HTML();
+        const q = s => this.mount.querySelector(s);
+        this.root = q('.bd-root'); this.stage = q('.bd-stage'); this.frame = q('.bd-frame'); this.canvas = q('.bd-canvas');
+        this.overlay = q('.bd-overlay'); this.ctx = this.canvas.getContext('2d'); this.toast = q('.bd-toast');
+        if (isTeacherMount) {
+            const mv = (id, sel) => { const el = document.getElementById(id), slot = this.mount.querySelector(sel); if (el && slot) slot.appendChild(el); };
+            mv('board-class-select', '.bs-slot-class'); mv('board-live-btn', '.bs-slot-live'); mv('board-empty-msg', '.bd-stage');
+        }
+    }
+
     bind() {
         const q = (s) => this.mount.querySelector(s);
         const qa = (s) => this.mount.querySelectorAll(s);
+        if (this.studio) {
+            const fly = () => this.mount.querySelector('.bs-fly'), menu = () => this.mount.querySelector('.bs-menu');
+            this.mount.addEventListener('click', e => {
+                if (e.target.closest('[data-home]')) { if (window.__goHome) window.__goHome(); return; }
+                const f = e.target.closest('[data-flyout]'); if (f) { fly().classList.toggle('hidden'); menu().classList.add('hidden'); return; }
+                const mo = e.target.closest('[data-more]'); if (mo) { menu().classList.toggle('hidden'); fly().classList.add('hidden'); return; }
+                if (e.target.closest('.bs-fly [data-tool]')) fly().classList.add('hidden');
+                const mi = e.target.closest('.bs-menu .bs-mi'); if (mi) menu().classList.add('hidden');
+            });
+            this._docClose = e => { if (!e.target.closest || !this.mount.contains(e.target) || (!e.target.closest('.bs-shapes-wrap') && !e.target.closest('.bs-menu') && !e.target.closest('[data-more]'))) { const a = fly(), b = menu(); if (a && !e.target.closest('.bs-shapes-wrap')) a.classList.add('hidden'); if (b && !e.target.closest('.bs-menu') && !e.target.closest('[data-more]')) b.classList.add('hidden'); } };
+            document.addEventListener('pointerdown', this._docClose, true);
+            const pr = this.mount.querySelector('.bs-props'); if (pr) pr.addEventListener('mousedown', e => { if (this.editor && e.target.closest('button, .bd-color')) e.preventDefault(); });
+        }
         this.mount.addEventListener('click', e => {
             const t = e.target.closest('[data-tool]');
             if (t) { this.setTool(t.dataset.tool); return; }
@@ -3999,11 +4250,16 @@ class Board {
     // ---------- layout ----------
     fit() {
         if (!this.visible()) return;
-        const fs = this.isFull();
+        const fsm = !!(this.mount.closest && this.mount.closest('.bd-fs-on'));
+        const fs = this.isFull() || fsm;
         const padX = 24;
         let availW = this.stage.clientWidth - padX;
         let availH;
-        if (fs) {
+        if (fsm) {
+            const cs = getComputedStyle(this.stage);
+            availW = this.stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            availH = this.stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        } else if (fs) {
             availH = this.stage.clientHeight - 24;
         } else {
             availH = Math.max(320, window.innerHeight * 0.68);
@@ -4023,7 +4279,7 @@ class Board {
         this.sc = bw / BD.W;
         this.cssScale = w / BD.W;
         this.stage.style.height = fs ? '' : (h + (zoomOn ? 40 : 24)) + 'px';
-        if (fs && !this.root.classList.contains('bd-fake-full')) { this.root.style.height = '100vh'; this.stage.style.flex = '1 1 auto'; this.stage.style.minHeight = '0'; }
+        if (fs && !this.root.classList.contains('bd-fake-full')) { this.root.style.height = (fsm && !this.isFull()) ? '100%' : '100vh'; this.stage.style.flex = '1 1 auto'; this.stage.style.minHeight = '0'; }
         else { this.root.style.height = ''; this.stage.style.flex = ''; this.stage.style.minHeight = ''; }
         this.schedule();
     }
@@ -4053,6 +4309,15 @@ class Board {
         this.refreshStatus();
         this.refreshHistBtns();
         this.refreshFmt();
+        if (this.studio) this.refreshStudio();
+    }
+    refreshStudio() {
+        const m = this.mount, draw = this.canDraw(), SH = ['line', 'arrow', 'rect', 'ell', 'tri'];
+        const sb = m.querySelector('.bs-shapes');
+        if (sb) { if (!this._shIcon) this._shIcon = sb.innerHTML; const on = SH.includes(this.tool); sb.classList.toggle('on', on); sb.innerHTML = on ? bdIcon(this.tool) : this._shIcon; }
+        const h = m.querySelector('.bs-hist'); if (h) h.classList.toggle('hidden', !draw);
+        const pr = m.querySelector('.bs-props'); if (pr) pr.classList.toggle('hidden', !(draw && this.tool !== 'eraser' && this.tool !== 'laser'));
+        const fw = m.querySelector('.bs-fillwrap'); if (fw) fw.classList.toggle('hidden', !SH.includes(this.tool));
     }
     refreshHistBtns() {
         const u = this.mount.querySelector('[data-act="undo"]'), r = this.mount.querySelector('[data-act="redo"]');
@@ -4072,7 +4337,7 @@ class Board {
             else text = 'Not live (students cannot see this yet)';
             const sc = this.online.filter(p => p.role === 'student').length;
             on.classList.toggle('hidden', this.status !== 'connected'); on.classList.toggle('inline-flex', this.status === 'connected');
-            n.textContent = sc + (sc === 1 ? ' student online' : ' students online');
+            n.textContent = this.studio ? String(sc) : sc + (sc === 1 ? ' student online' : ' students online');
         } else {
             if (this.status === 'connected' && this.teacherOnline()) { cls = 'bg-red-50 text-red-700'; dc = 'bg-red-500 bd-pulse'; text = 'Teacher is live'; }
             else if (this.status === 'connected') { text = 'Waiting for the teacher'; }
@@ -4082,9 +4347,15 @@ class Board {
         const dg = this.mount.querySelector('.bd-diag');
         if (dg) dg.textContent = (this.chanKey ? this.chanKey + ' \u00B7 ' : '') + (this.tr ? this.tr.kind : 'offline') + ' \u00B7 ' + this.status;
         if (dg) { dg.classList.remove('hidden', 'sm:inline'); dg.title = window.__bdLog.join('\n'); dg.textContent += ' \u00B7 ' + (window.__bdLog.slice(-3).join(' | ')); }
-        pill.className = 'bd-pill inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-2.5 py-1 ' + cls;
-        dot.className = 'bd-dot w-2 h-2 rounded-full ' + dc;
-        txt.textContent = text;
+        if (this.studio) {
+            pill.className = 'bd-pill bs-pill ' + (cls.includes('red') ? 'live' : cls.includes('amber') ? 'err' : '');
+            dot.className = 'bd-dot' + (cls.includes('red') ? ' bd-pulse' : '');
+            txt.textContent = text.indexOf('Not live') === 0 ? 'Not live' : text;
+        } else {
+            pill.className = 'bd-pill inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-2.5 py-1 ' + cls;
+            dot.className = 'bd-dot w-2 h-2 rounded-full ' + dc;
+            txt.textContent = text;
+        }
         if (this.opts.onLive) this.opts.onLive(this.teacherOnline() && this.status === 'connected', this);
     }
     showToast(msg) {
@@ -5378,19 +5649,18 @@ function updateGoLiveButton() {
     const b = document.getElementById('board-live-btn'); if (!b) return;
     const live = teacherBoard && teacherBoard.wantLive;
     b.textContent = live ? 'End live session' : 'Go live';
-    b.className = live ? 'px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 hover:bg-red-700 text-white'
-        : 'px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white';
+    b.className = 'bs-btn ' + (live ? 'danger' : 'primary') + (b.classList.contains('hidden') ? ' hidden' : '');
 }
 window.adminBoardOpen = function () {
     const sel = document.getElementById('board-class-select');
     const hasClass = !!sel.value;
+    const b = ensureTeacherBoard();
     document.getElementById('board-empty-msg').classList.toggle('hidden', hasClass);
     document.getElementById('board-live-btn').classList.toggle('hidden', !hasClass);
-    document.getElementById('board-wrap').classList.toggle('hidden', !hasClass);
+    document.getElementById('board-wrap').classList.remove('hidden');
     if (window.liveExRefreshList) liveExRefreshList();
-    if (hasClass) {
-        const b = ensureTeacherBoard();
-        if (b.cls !== sel.value) { b.leave(true); b.cls = sel.value; b.load(); b.hist = []; b.redoS = []; b.status = 'offline'; b.online = []; b.refreshUi(); }
+    {
+        if (hasClass && b.cls !== sel.value) { b.leave(true); b.cls = sel.value; b.load(); b.hist = []; b.redoS = []; b.status = 'offline'; b.online = []; b.refreshUi(); }
         setTimeout(() => { b.fit(); b.schedule(); }, 0);
     }
     updateGoLiveButton();
@@ -7480,6 +7750,76 @@ function renderLiveEx() {
   wrap('readLesson', () => { if (role === 'student') { if (home) window.__leaveHome(); sect = 'lessons'; apply(); } });
   setInterval(tick, 250); tick();
   window.__launcher = { tick, get state() { return { role, home, sect }; } };
+})();
+</script>
+
+<script>
+// Full-screen board: turns on when the Live Board section is open, and runs the side drawer (exercises / live results / lessons).
+(function(){
+  const $ = id => document.getElementById(id);
+  const esc = v => escapeHtml(String(v == null ? '' : v));
+  const resizeSoon = () => setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+  let lastSlot = false, exSig = '';
+  function fsSync() {
+    const sect = document.body.classList.contains('sect-mode');
+    const av = $('admin-view'), sv = $('student-view'), sa = $('student-content-area');
+    [['admin-board-container', av && !av.classList.contains('hidden')], ['student-board-container', sv && !sv.classList.contains('hidden') && sa && !sa.classList.contains('hidden')]].forEach(([id, roleOn]) => {
+      const el = $(id); if (!el) return;
+      const want = !!(sect && roleOn && !el.classList.contains('hidden'));
+      if (el.classList.contains('bd-fs-on') !== want) { el.classList.toggle('bd-fs-on', want); resizeSoon(); }
+    });
+    // student drawer button + auto-open when a live exercise starts
+    const slot = $('student-live-ex-slot'), btn = $('bd-s-drawer-btn');
+    if (slot && btn) {
+      const vis = !slot.classList.contains('hidden');
+      btn.style.display = vis ? '' : 'none';
+      if (vis && !lastSlot) { slot.classList.remove('bd-closed'); resizeSoon(); }
+      if (!vis && lastSlot) resizeSoon();
+      lastSlot = vis; btn.classList.toggle('on', vis && !slot.classList.contains('bd-closed'));
+    }
+    if ($('bd-drawer') && $('bd-drawer').classList.contains('open')) { const g = exSigNow(); if (g !== exSig) renderEx(); }
+  }
+  window.bdStudentDrawer = function () { const s = $('student-live-ex-slot'); if (s) { s.classList.toggle('bd-closed'); resizeSoon(); } };
+  window.bdDrawerToggle = function (force) {
+    const d = $('bd-drawer'), b = $('bd-drawer-btn'); if (!d) return;
+    const on = typeof force === 'boolean' ? force : !d.classList.contains('open');
+    d.classList.toggle('open', on); if (b) b.classList.toggle('on', on);
+    if (on) { renderEx(); if (window.liveExRefreshList) liveExRefreshList(); }
+    resizeSoon();
+  };
+  function tab(name) {
+    document.querySelectorAll('#bd-drawer .bd-drawer-tabs [data-dt]').forEach(b => b.classList.toggle('on', b.dataset.dt === name));
+    ['ex', 'live', 'less'].forEach(k => { const p = $('bdd-' + k); if (p) p.classList.toggle('hidden', k !== name); });
+    if (name === 'ex') renderEx();
+  }
+  window.bdBoardAct = function (a) { const b = window.teacherBoard; if (!b) { alert('Choose a class first.'); return; } b.action(a); };
+  function curCls() { const s = $('board-class-select'); return s ? s.value : ''; }
+  function exList() {
+    const cls = curCls(), q = ($('bdd-search') && $('bdd-search').value || '').trim().toLowerCase();
+    let list = (typeof adminExercises !== 'undefined' ? adminExercises : []).slice();
+    const mine = e => { try { return !!(cls && window.__inClass(e, cls)); } catch (x) { return false; } };
+    list.sort((a, b) => (mine(b) ? 1 : 0) - (mine(a) ? 1 : 0));
+    if (q) list = list.filter(e => String(e.title || '').toLowerCase().includes(q));
+    return list.map(e => ({ e, mine: mine(e) }));
+  }
+  function exSigNow() { const L = typeof adminExercises !== 'undefined' ? adminExercises : []; return curCls() + '|' + L.length + '|' + (L[0] ? L[0].id : '') + '|' + (($('bdd-search') || {}).value || ''); }
+  function renderEx() {
+    const box = $('bdd-ex-list'); if (!box) return; exSig = exSigNow();
+    const rows = exList();
+    box.innerHTML = rows.length ? rows.map(({ e, mine }) => `<div class="bdd-row"><div class="t">${esc(e.title)}</div><div class="m">${(e.questions || []).length} questions${mine ? ' &middot; <b style="color:#4f46e5">this class</b>' : ''}</div><div class="b"><button class="go" onclick="window.bdSendLive('${esc(e.id)}')">&#9654; Send live</button><button onclick="window.openAssignHw(['${esc(e.id)}'])">Homework</button></div></div>`).join('') : '<p class="text-sm text-gray-500">No exercises found. Create them in Homework &amp; Exercises.</p>';
+  }
+  window.bdSendLive = function (id) {
+    if (!window.teacherBoard || !teacherBoard.tr) return alert('Press "Go live" first, so students are connected.');
+    if (window.liveExRefreshList) liveExRefreshList();
+    const sel = $('live-ex-select'); if (!sel) return;
+    sel.value = String(id); if (sel.value !== String(id)) return alert('That exercise is not available for this class.');
+    window.liveExStart();
+    try { if (liveExT.active && String(liveExT.ex.id) === String(id)) tab('live'); } catch (e) {}
+  };
+  document.addEventListener('click', e => { const b = e.target.closest('#bd-drawer .bd-drawer-tabs [data-dt]'); if (b) tab(b.dataset.dt); });
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'bdd-search') renderEx(); });
+  const ls = window.liveExStart; if (typeof ls === 'function') window.liveExStart = function () { const r = ls.apply(this, arguments); try { if (liveExT.active) { const d = $('bd-drawer'); if (d && !d.classList.contains('open')) window.bdDrawerToggle(true); tab('live'); } } catch (e) {} return r; };
+  setInterval(fsSync, 250);
 })();
 </script>
 </body>
