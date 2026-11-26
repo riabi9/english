@@ -124,6 +124,42 @@
             button, select, input { min-height: 40px; }
             #push-ask > div { margin-bottom: env(safe-area-inset-bottom); }
         }
+
+        /* ---- tile home (launcher) ---- */
+        #launcher { display: none; max-width: 1100px; margin: 0 auto; padding: 18px 16px 40px; }
+        body.home-mode #launcher { display: block; }
+        body.home-mode #student-view, body.home-mode #admin-view { position: absolute !important; left: -10000px; top: 0; width: 100%; height: 0 !important; overflow: hidden !important; visibility: hidden !important; }
+        body.home-mode #app-nav { display: none !important; }
+        body.sect-mode #student-tabbar, body.sect-mode #admin-tabbar, body.sect-mode #student-topcard, body.sect-mode #admin-titlebox, body.sect-mode #app-nav { display: none !important; }
+        body.sect-mode #sect-bar { display: flex !important; }
+        body.sect-mode main { padding-bottom: 24px !important; }
+        #sect-bar { position: sticky; top: 0; z-index: 30; align-items: center; gap: 12px; padding: 10px 16px; background: rgba(255,255,255,.96); backdrop-filter: blur(6px); border-bottom: 1px solid #e5e7eb; }
+        #sect-bar .home-btn { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 14px; border: 0; background: #eef2ff; color: #4338ca; font-weight: 700; font-size: 15px; min-height: 42px; cursor: pointer; }
+        #sect-bar .home-btn:active { transform: scale(.97); }
+        #sect-bar .sb-title { font-size: 18px; font-weight: 700; color: #111827; }
+        #sect-bar .sb-clock { margin-left: auto; font-size: 18px; font-weight: 600; color: #6b7280; font-variant-numeric: tabular-nums; }
+        .lh-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+        .lh-who { font-size: 22px; font-weight: 700; color: #c2573a; display: flex; align-items: center; gap: 8px; }
+        .lh-sub { font-size: 13px; color: #6b7280; margin-top: 2px; }
+        .lh-time { text-align: right; line-height: 1.05; }
+        .lh-time .t { font-size: 52px; font-weight: 300; color: #111827; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+        .lh-time .d { font-size: 15px; color: #6b7280; margin-top: 4px; }
+        .lh-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+        @media (min-width: 640px) { .lh-grid { grid-template-columns: repeat(3, 1fr); gap: 18px; } }
+        @media (min-width: 1024px) { .lh-grid { grid-template-columns: repeat(4, 1fr); gap: 20px; } .lh-time .t { font-size: 64px; } }
+        .lh-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 140px; padding: 16px 10px; border: 0; border-radius: 26px; color: #fff; font-weight: 700; font-size: 18px; text-align: center; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.14); transition: transform .12s, box-shadow .12s, filter .12s; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+        @media (min-width: 640px) { .lh-tile { min-height: 175px; font-size: 21px; } }
+        .lh-tile:hover { filter: brightness(1.06); box-shadow: 0 10px 24px rgba(0,0,0,.18); }
+        .lh-tile:active { transform: scale(.96); }
+        .lh-tile .ico { font-size: 46px; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+        @media (min-width: 640px) { .lh-tile .ico { font-size: 58px; } }
+        .lh-tile .sub { font-size: 13px; font-weight: 600; opacity: .92; min-height: 16px; }
+        .lh-tile .bdg { position: absolute; top: 10px; right: 12px; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 13px; background: #ef4444; color: #fff; font-size: 14px; line-height: 26px; text-shadow: none; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+        .lh-tile .live { position: absolute; top: 12px; right: 14px; width: 12px; height: 12px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 3px rgba(255,255,255,.7); animation: lhp 1.2s infinite; }
+        @keyframes lhp { 50% { opacity: .35; } }
+        .lh-foot { margin-top: 22px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .lh-foot button { padding: 10px 18px; border-radius: 14px; border: 1px solid #d1d5db; background: #fff; color: #374151; font-size: 14px; font-weight: 600; cursor: pointer; }
+        @media (max-width: 767px) { #launcher { padding-top: 12px; } .lh-time .t { font-size: 44px; } .lh-who { font-size: 19px; } }
         @media (display-mode: standalone) { body { user-select: none; -webkit-user-select: none; } input, textarea, [contenteditable] { user-select: text; -webkit-user-select: text; } }
     </style>
 </head>
@@ -147,9 +183,11 @@
     </div>
 
     <main class="flex-grow overflow-y-auto relative pb-10">
+        <div id="sect-bar" style="display:none"></div>
+        <div id="launcher"></div>
         
         <div id="student-view" class="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8 fade-in block">
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+            <div id="student-topcard" class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                 <div>
                     <h2 id="student-dash-title" class="text-2xl font-bold text-gray-900">Student Dashboard</h2>
                     <p id="student-dash-sub" class="text-sm text-gray-500 mt-1">Private students: log in with your name and password. Class students: select your class.</p>
@@ -230,11 +268,11 @@
         </div>
 
         <div id="admin-view" class="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 hidden fade-in">
-            <div class="mb-6">
+            <div id="admin-titlebox" class="mb-6">
                 <h2 class="text-3xl font-bold text-gray-900">Admin Dashboard</h2>
             </div>
 
-            <div class="flex space-x-6 mb-6 border-b border-gray-200 overflow-x-auto">
+            <div id="admin-tabbar" class="flex space-x-6 mb-6 border-b border-gray-200 overflow-x-auto">
                 <button id="tab-admin-classes" onclick="window.switchAdminTab('classes')" class="tab-active pb-3 px-2 text-sm font-medium">Classes</button>
                 <button id="tab-admin-lessons" onclick="window.switchAdminTab('lessons')" class="tab-inactive pb-3 px-2 text-sm font-medium">Publish Lessons</button>
                 <button id="tab-admin-homework" onclick="window.switchAdminTab('homework')" class="tab-inactive pb-3 px-2 text-sm font-medium whitespace-nowrap">Homework &amp; Exercises</button>
@@ -6636,6 +6674,7 @@ function renderLiveEx() {
     if (++tries > 240) { try { sessionStorage.removeItem('portal_open'); } catch (e) {} tries = 0; return; }
     const area = document.getElementById('student-content-area'); if (!area || area.offsetParent === null || !currentStudentClass) return;
     const [kind, ...rest] = v.split(':'), id = rest.join(':'); let done = false;
+    if (window.__leaveHome && window.__leftFor !== v) { window.__leftFor = v; window.__leaveHome(); }
     try {
       if (kind === 'exercise') { done = true; window.ensureExercise(id).then(ok => { if (ok) window.openExercise(id); else alert('This exercise is not available right now. Ask your teacher.'); }); }
       else if (kind === 'lesson') { done = true; window.ensureLesson(id).then(ok => { if (ok) { window.switchStudentTab('lessons'); window.readLesson(id); } else alert('This lesson is not available right now. Ask your teacher.'); }); }
@@ -7331,6 +7370,116 @@ function renderLiveEx() {
   window.mySessOpened = async function () { await fetchMine(true); render(); };
   setInterval(() => fetchMine(false), 3000);
   setInterval(() => fetchMine(true), 300000);
+})();
+</script>
+
+<script>
+// Tile home (launcher): big coloured tiles that open the existing sections; works for students and admin.
+(function(){
+  const $ = id => document.getElementById(id);
+  const S_TILES = [
+    { k: 'lessons',  ico: '📚', label: 'Lessons',  bg: '#2f8f5b' },
+    { k: 'homework', ico: '✅', label: 'Homework', bg: '#1f7fe0', bdg: 'hw-count-dot' },
+    { k: 'messages', ico: '💬', label: 'Messages', bg: '#d99a2b', bdg: 'msg-count-dot' },
+    { k: 'sessions', ico: '📅', label: 'Sessions', bg: '#7c4ddb', needs: 'tab-student-sessions' },
+    { k: 'board',    ico: '✏️', label: 'Live Board', bg: '#12a38a', live: 'board-live-dot' }
+  ];
+  const A_TILES = [
+    { k: 'classes',   ico: '🏫', label: 'Classes & Backup', bg: '#2f8f5b' },
+    { k: 'lessons',   ico: '📚', label: 'Lessons',        bg: '#1f7fe0' },
+    { k: 'homework',  ico: '✅', label: 'Homework',       bg: '#d99a2b' },
+    { k: 'exercises', ico: '📝', label: 'Exercises',      bg: '#c2603a' },
+    { k: 'sessions',  ico: '📅', label: 'Sessions',       bg: '#7c4ddb' },
+    { k: 'board',     ico: '✏️', label: 'Live Board',     bg: '#12a38a' },
+    { k: 'notify',    ico: '🔔', label: 'Notifications',  bg: '#4f46e5' },
+    { k: 'results',   ico: '📊', label: 'Results',        bg: '#0e7490' }
+  ];
+  const TITLE = { lessons: 'Lessons', homework: 'Homework', messages: 'Messages', sessions: 'Sessions', board: 'Live Board', classes: 'Classes & Backup', exercises: 'Exercises', notify: 'Notifications', results: 'Results' };
+  let role = null, key = '', home = true, sect = '', lastSig = '';
+
+  const clockParts = () => { const d = new Date(); return { t: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }), d: d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) }; };
+  function who() {
+    if (role === 'admin') return ['👩‍🏫 Admin', 'Teacher dashboard'];
+    try { if (typeof privateSession !== 'undefined' && privateSession) return ['🏠 ' + privateSession.name, 'Private student']; } catch (e) {}
+    return ['🏠 ' + (typeof currentStudentClass !== 'undefined' && currentStudentClass ? currentStudentClass : 'Class'), 'Class'];
+  }
+  function tilesNow() {
+    if (role === 'admin') return A_TILES.map(t => ({ ...t }));
+    return S_TILES.filter(t => !t.needs || ($(t.needs) && !$(t.needs).classList.contains('hidden'))).map(t => {
+      const b = t.bdg && $(t.bdg), live = t.live && $(t.live);
+      return { ...t, badge: b && !b.classList.contains('hidden') ? b.textContent.trim() : '', isLive: !!(live && !live.classList.contains('hidden')) };
+    });
+  }
+  function renderHome() {
+    const L = $('launcher'); if (!L) return;
+    const [w, sub] = who(), c = clockParts(), tl = tilesNow();
+    const sig = role + '|' + w + '|' + tl.map(t => t.k + (t.badge || '') + (t.isLive ? 'L' : '')).join(',');
+    if (!L.firstChild || sig !== lastSig) {
+      lastSig = sig;
+      const foot = role === 'student' ? `<div class="lh-foot"><button data-act="switch">${(typeof privateSession !== 'undefined' && privateSession) ? 'Log out' : 'Change class'}</button></div>` : '';
+      L.innerHTML = `<div class="lh-head"><div><div class="lh-who">${escapeHtml(w)}</div><div class="lh-sub">${escapeHtml(sub)}</div></div><div class="lh-time"><div class="t" id="lh-t">${c.t}</div><div class="d" id="lh-d">${escapeHtml(c.d)}</div></div></div>
+      <div class="lh-grid">${tl.map(t => `<button class="lh-tile" data-k="${t.k}" style="background:${t.bg}"><span class="ico">${t.ico}</span><span>${escapeHtml(t.label)}</span>${t.badge ? `<span class="bdg">${escapeHtml(t.badge)}</span>` : ''}${t.isLive ? '<span class="live"></span>' : ''}<span class="sub">${t.isLive ? 'LIVE now' : ''}</span></button>`).join('')}</div>${foot}`;
+    }
+    const t1 = $('lh-t'), d1 = $('lh-d'); if (t1) t1.textContent = c.t; if (d1) d1.textContent = c.d;
+  }
+  function renderBar() {
+    const b = $('sect-bar'); if (!b) return;
+    let tab = sect; if (!tab && role === 'student') { try { tab = currentStudentTabId; } catch (e) {} }
+    const title = TITLE[tab] || '';
+    if (b.dataset.t !== title) { b.dataset.t = title; b.innerHTML = `<button class="home-btn" data-act="home">🏠 Home</button><span class="sb-title">${escapeHtml(title)}</span><span class="sb-clock" id="sb-clock"></span>`; }
+    const k = $('sb-clock'); if (k) k.textContent = clockParts().t;
+  }
+  function apply() {
+    const inRole = !!role, hm = inRole && home;
+    document.body.classList.toggle('home-mode', hm);
+    document.body.classList.toggle('sect-mode', inRole && !home);
+    if (hm) renderHome(); else if (inRole) renderBar();
+  }
+  function detect() {
+    const adminOn = $('admin-view') && !$('admin-view').classList.contains('hidden');
+    const stuOn = !adminOn && $('student-view') && !$('student-view').classList.contains('hidden') && $('student-content-area') && !$('student-content-area').classList.contains('hidden');
+    const r = adminOn ? 'admin' : (stuOn ? 'student' : null);
+    let cls = ''; try { cls = typeof currentStudentClass !== 'undefined' ? (currentStudentClass || '') : ''; } catch (e) {}
+    const k = r + '|' + (r === 'student' ? cls : '');
+    if (k !== key) {
+      key = k; role = r;
+      let pending = null; try { pending = sessionStorage.getItem('portal_open'); } catch (e) {}
+      home = !pending; sect = '';
+      const m = document.querySelector('main'); if (m) m.scrollTop = 0;
+    }
+    if (role === 'student' && window.liveExActive && home) { home = false; sect = 'board'; }
+  }
+  function tick() { detect(); apply(); }
+  window.__leaveHome = function () { detect(); if (role && home) { home = false; apply(); } };
+  window.__goHome = function () {
+    detect(); if (!role) return;
+    try { if (role === 'student' && typeof closeExercise === 'function' && !window.liveExActive && $('active-exercise-view') && !$('active-exercise-view').classList.contains('hidden')) window.closeExercise(); } catch (e) {}
+    home = true; sect = ''; apply(); const m = document.querySelector('main'); if (m) m.scrollTop = 0;
+  };
+  function openTile(k) {
+    sect = k; home = false;
+    try { if (role === 'admin') window.switchAdminTab(k); else window.switchStudentTab(k); } catch (e) { console.error(e); }
+    apply(); const m = document.querySelector('main'); if (m) m.scrollTop = 0;
+    try { if (!(history.state && history.state.sect)) history.pushState({ sect: 1 }, ''); } catch (e) {}
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('.lh-tile'); if (t) { openTile(t.dataset.k); return; }
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    if (a.dataset.act === 'home') window.__goHome();
+    else if (a.dataset.act === 'switch') {
+      if (typeof privateSession !== 'undefined' && privateSession) window.privateLogout();
+      else { const s = $('student-class-select'); if (s) { s.value = ''; window.handleClassSelection(); } }
+    }
+  });
+  window.addEventListener('popstate', () => { if (role && !home) window.__goHome(); });
+  // keep tab changes made elsewhere (e.g. notification buttons) in sync with the title bar
+  const wrap = (name, fn) => { const o = window[name]; if (typeof o === 'function') window[name] = function () { const r = o.apply(this, arguments); try { fn.apply(null, arguments); } catch (e) {} return r; }; };
+  wrap('switchStudentTab', t => { if (role === 'student' && !home) { sect = t; apply(); } });
+  wrap('switchAdminTab', t => { if (role === 'admin' && !home) { sect = t === 'exercises' ? 'exercises' : t; apply(); } });
+  wrap('openExercise', () => { if (role === 'student') { if (home) window.__leaveHome(); if (!sect) sect = 'homework'; apply(); } });
+  wrap('readLesson', () => { if (role === 'student') { if (home) window.__leaveHome(); sect = 'lessons'; apply(); } });
+  setInterval(tick, 250); tick();
+  window.__launcher = { tick, get state() { return { role, home, sect }; } };
 })();
 </script>
 </body>
