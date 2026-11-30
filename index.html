@@ -603,6 +603,7 @@
                                 <button type="button" onclick="window.adminAddQuestionBlock('dictation')" class="add-q-btn">+ Dictation (listening)</button>
                                 <button type="button" onclick="window.adminAddQuestionBlock('dragfill')" class="add-q-btn">+ Fill the gaps (drag &amp; drop)</button>
                                 <button type="button" onclick="window.adminAddQuestionBlock('essay')" class="add-q-btn">+ Written answer (you correct)</button>
+                                <button type="button" onclick="window.adminAddQuestionBlock('structure')" class="add-q-btn">+ Timed structure (speaking)</button>
                             </div>
                             <p class="text-xs text-gray-500 mt-2">Scoring: 1 point per multiple-choice or true/false question (and per question inside a passage), 1 point per correct pair in matching/linking, and 1 point for a fully correct reordering. New types: 1 point per blank (fill in the blanks), per sentence (sentence building, find the mistake, dictation), per item (sorting), and 1 point per question for short answer and multiple answers (all correct options must be selected). Fill the gaps (drag &amp; drop) gives 1 point per gap. Written answers are not marked automatically: you correct them and they are not counted in the automatic score.</p>
                         </div>
@@ -636,6 +637,7 @@
                             <button type="button" data-dt="ex" class="on">&#128221; Exercises</button>
                             <button type="button" data-dt="live">&#128308; Live</button>
                             <button type="button" data-dt="less">&#128218; Lessons</button>
+                            <button type="button" data-dt="notes">&#128221; Notes</button>
                         </div>
                         <div id="bdd-ex" class="bd-drawer-pane">
                             <input id="bdd-search" type="search" placeholder="Search exercises..." class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm mb-2">
@@ -657,9 +659,26 @@
                                     <button id="live-ex-reveal-btn" onclick="window.liveExReveal()" class="flex-1 px-3 py-2 text-sm font-medium rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50">Show answers</button>
                                     <button onclick="window.liveExEnd()" class="flex-1 px-3 py-2 text-sm font-medium rounded-lg bg-red-600 hover:bg-red-700 text-white">End</button>
                                 </div>
+                                <div id="sr-ctl" class="hidden mb-3 p-3 rounded-xl border border-amber-200 bg-amber-50"></div>
                                 <div id="live-ex-students" class="space-y-2 max-h-[28rem] overflow-y-auto"></div>
                             </div>
                         </div>
+                        </div>
+                        <div id="bdd-notes" class="bd-drawer-pane hidden">
+                            <p class="font-semibold text-gray-900 mb-1">3-Fix Replay</p>
+                            <p class="text-xs text-gray-500 mb-3">Jot the 3 quick tense / phrasing fixes from today's lesson. Saved on this device for this class and day.</p>
+                            <div class="space-y-2">
+                                <input type="text" class="sr-fix w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="1. e.g. &quot;I go yesterday&quot; &rarr; &quot;I went yesterday&quot;">
+                                <input type="text" class="sr-fix w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="2.">
+                                <input type="text" class="sr-fix w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="3.">
+                            </div>
+                            <div id="sr-fix-who" class="text-xs text-gray-500 mt-2"></div>
+                            <div class="grid grid-cols-2 gap-2 mt-3">
+                                <button type="button" onclick="window.srFixSend()" class="col-span-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Send to the student's Messages</button>
+                                <button type="button" onclick="window.srFixCopy()" class="px-3 py-2 text-sm font-medium rounded-lg border border-gray-300 bg-white hover:bg-gray-50">Copy</button>
+                                <button type="button" onclick="window.srFixClear()" class="px-3 py-2 text-sm font-medium rounded-lg border border-gray-300 bg-white hover:bg-gray-50">Clear</button>
+                            </div>
+                            <p id="sr-fix-msg" class="text-xs mt-2 hidden"></p>
                         </div>
                         <div id="bdd-less" class="bd-drawer-pane hidden">
                             <p class="text-xs text-gray-500 mb-3">A board lesson is the pages you drew plus its exercises. Save the current board, or open one you saved before.</p>
@@ -2762,6 +2781,7 @@ window.adminAddQuestionBlock = function(type) {
             dictation: 'dictation', listening: 'dictation',
             mistake: 'mistake', findthemistake: 'mistake', error: 'mistake', errorcorrection: 'mistake',
             essay: 'essay', paragraph: 'essay', writing: 'essay',
+            structure: 'structure', timed: 'structure', timedstructure: 'structure', structurereveal: 'structure', speaking: 'structure', reveal: 'structure',
             dragfill: 'dragfill', dragandDrop: 'dragfill', draganddrop: 'dragfill', dragdrop: 'dragfill', wordbank: 'dragfill'
         };
         const IMPORT_TRUE = ['true', 't', 'yes', 'y', '1', 'vrai', 'v', 'صح', 'صحيح', 'نعم'];
@@ -2906,6 +2926,15 @@ window.adminAddQuestionBlock = function(type) {
                     const nums = correctRaw.match(/\d+/g) || [];
                     questions.push({ type, text, model: raw[0] || '', pts: Math.max(1, parseInt(nums[0], 10) || 5), minWords: Math.max(0, parseInt(nums[1], 10) || 0) });
 
+                } else if (type === 'structure') {
+                    const frame = raw[0] || '';
+                    if (!text) fail(rowNo, 'the spoken question is empty (put it in the Question column)');
+                    else if (!frame) fail(rowNo, 'Option 1 must be the target structure, e.g. Usually I [Present Simple], because...');
+                    else {
+                        const nums = correctRaw.match(/\d+/g) || [], tt = SR.norm({ lock: nums.length ? nums[0] : 10, speak: nums.length > 1 ? nums[1] : 20 });
+                        questions.push({ type, text, frame, model: raw[1] || '', cue: raw[2] || '', tag: raw[3] || '', lock: tt.lock, speak: tt.speak, control: /teacher/i.test(correctRaw) ? 'teacher' : 'student', listenFirst: !/\b(text|visible|show)\b/i.test(correctRaw) });
+                    }
+
                 } else if (type === 'dragfill') {
                     const body = raw[0] || '', pp = body ? qxParse(body) : { answers: [] };
                     if (!pp.answers.length || pp.answers.some(a => !a.length)) fail(rowNo, 'Option 1 must be the text with at least one [gap]');
@@ -3030,7 +3059,8 @@ window.adminAddQuestionBlock = function(type) {
                 row('build', 'Put the words in the correct order', ['The cat sat on the mat.', 'I like pizza very much.'], ''),
                 row('dictation', 'Listen and type what you hear', ['She goes to school by bus.', 'They are playing football.'], 'US'),
                 row('sort', 'Put each item in the correct group', ['Fruits | apple; banana; orange', 'Vegetables | carrot; potato; onion'], ''),
-                row('essay', 'Write a paragraph about your last holiday (5-8 sentences).', ['Model answer for the teacher (optional)'], '10 | 50')
+                row('essay', 'Write a paragraph about your last holiday (5-8 sentences).', ['Model answer for the teacher (optional)'], '10 | 50'),
+                row('structure', 'What do you usually do at the weekend?', ['Usually I [Present Simple], because...', 'Usually I visit my family, because I miss them.', '10s Lock-In -> 20s Speak', 'Present Simple'], '10 | 20')
             ];
             const help = [
                 ['How to fill in the Questions sheet'],
@@ -3051,9 +3081,10 @@ window.adminAddQuestionBlock = function(type) {
                 ['reorder (put items in order)              Question = instruction. Options = the items in the CORRECT order (students see them shuffled).'],
                 ['match / link (pairs)                      Question = instruction. Each Option = one pair written as: left | right'],
                 ['essay (written paragraph, teacher marks)  Question = the task. Option 1 = model answer (optional). Correct = points | minimum words, e.g. 10 | 50'],
+                ['structure (timed speaking drill)          Question = the spoken question (the student hears it first). Option 1 = target structure with [slots], e.g. Usually I [Present Simple], because... Option 2 = model sentence (optional). Option 3 = cue text (optional). Option 4 = tense tag (optional). Correct = Lock-In | Speak seconds, e.g. 10 | 20. Add | teacher so only you reveal it live, and | text to show the question text straight away.'],
                 ['passage (reading text) + passage_q        Question of the passage row = the text. Put passage_q rows directly under it (filled like mcq).'],
                 [''],
-                ['Scoring: 1 point per mcq / tf / multi / short / passage_q, 1 per sentence in fill / mistake / build / dictation, 1 per correct pair or item, essay = points you set.']
+                ['Scoring: 1 point per mcq / tf / multi / short / passage_q, 1 per sentence in fill / mistake / build / dictation, 1 per correct pair or item, essay = points you set. structure (speaking) is not scored.']
             ];
             const wb = XLSX.utils.book_new();
             const ws = XLSX.utils.aoa_to_sheet(questions);
@@ -6349,6 +6380,212 @@ window.qxEssay = (qi, el) => {
 };
 
 // ===================== FILL THE GAPS - DRAG & DROP =====================
+
+// ===================== TIMED STRUCTURE REVEAL (speaking drill) =====================
+Q_TYPE_LABELS.structure = 'Timed structure (speaking)';
+const SR = {
+    sound: (() => { try { return localStorage.getItem('sr_sound') !== '0'; } catch (e) { return true; } })(),
+    ctx: null,
+    norm(o) {
+        const n = (v, d, lo, hi) => { v = parseInt(v, 10); if (isNaN(v)) v = d; return Math.min(hi, Math.max(lo, v)); };
+        return { lock: n(o.lock, 10, 0, 120), speak: n(o.speak, 20, 5, 300) };
+    },
+    tone(freqs, dur, gap, vol) {
+        if (!SR.sound) return;
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+            SR.ctx = SR.ctx || new AC(); const c = SR.ctx; if (c.state === 'suspended') c.resume();
+            freqs.forEach((f, i) => {
+                const o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + i * gap;
+                o.type = 'sine'; o.frequency.value = f;
+                g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+                o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+            });
+        } catch (e) { }
+    },
+    goChime() { SR.tone([659.25], 0.45, 0, 0.10); },                    // Speak starts: one soft note
+    doneChime() { SR.tone([523.25, 659.25, 783.99], 0.5, 0.17, 0.10); } // time is up: gentle rising C-E-G
+};
+class SRTimer {
+    constructor(lock, speak, onUpdate, onPhase) { this.lock = lock; this.speak = speak; this.onUpdate = onUpdate; this.onPhase = onPhase; this.reset(true); }
+    reset(quiet) { clearInterval(this.iv); this.phase = 'idle'; this.left = this.lock > 0 ? this.lock : this.speak; this.running = false; if (!quiet) this.emit(); }
+    start() {
+        if (this.running) return;
+        if (this.phase === 'idle' || this.phase === 'done') { this.phase = this.lock > 0 ? 'lock' : 'speak'; this.left = this.lock > 0 ? this.lock : this.speak; if (this.phase === 'speak') SR.goChime(); if (this.onPhase) this.onPhase(this.phase); }
+        this.running = true; this._t = Date.now(); clearInterval(this.iv); this.iv = setInterval(() => this.tick(), 100); this.emit();
+    }
+    pause() { this.running = false; clearInterval(this.iv); this.emit(); }
+    tick() {
+        const now = Date.now(); this.left -= (now - this._t) / 1000; this._t = now;
+        if (this.left <= 0) {
+            if (this.phase === 'lock') { this.phase = 'speak'; this.left = this.speak + this.left; SR.goChime(); if (this.onPhase) this.onPhase('speak'); }
+            else { this.left = 0; this.phase = 'done'; this.running = false; clearInterval(this.iv); SR.doneChime(); if (this.onPhase) this.onPhase('done'); }
+        }
+        this.emit();
+    }
+    emit() { if (this.onUpdate) this.onUpdate(this); }
+    get total() { return this.phase === 'speak' ? this.speak : this.lock > 0 ? this.lock : this.speak; }
+}
+const SR_PH = {
+    idle: { c: '#9ca3af', t: 'Ready' },
+    lock: { c: '#f59e0b', t: 'Lock-In: slot your words into the frame' },
+    speak: { c: '#16a34a', t: 'Speak!' },
+    done: { c: '#6366f1', t: 'Time! Well done' }
+};
+const SR_C = 2 * Math.PI * 52;
+function srRingHtml(id, size) {
+    size = size || 132;
+    return `<div class="sr-ring" id="${id}" style="position:relative;width:${size}px;height:${size}px;flex:none">
+        <svg viewBox="0 0 120 120" width="${size}" height="${size}" style="transform:rotate(-90deg)"><circle cx="60" cy="60" r="52" fill="none" stroke="#e5e7eb" stroke-width="9"/><circle class="sr-arc" cx="60" cy="60" r="52" fill="none" stroke="#9ca3af" stroke-width="9" stroke-linecap="round" stroke-dasharray="${SR_C.toFixed(1)}" stroke-dashoffset="0" style="transition:stroke .3s"/></svg>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:${Math.round(size * 0.29)}px;font-weight:700;color:#111827;font-variant-numeric:tabular-nums" class="sr-num">0</div></div>`;
+}
+function srPaint(root, t) {
+    if (!root) return;
+    const ph = SR_PH[t.phase] || SR_PH.idle, arc = root.querySelector('.sr-arc'), num = root.querySelector('.sr-num');
+    const frac = t.phase === 'idle' ? 1 : t.phase === 'done' ? 0 : Math.max(0, Math.min(1, t.left / t.total));
+    if (arc) { arc.setAttribute('stroke', ph.c); arc.setAttribute('stroke-dashoffset', (SR_C * (1 - frac)).toFixed(1)); }
+    if (num) { num.textContent = t.phase === 'done' ? '✓' : String(Math.max(0, Math.ceil(t.left))); num.style.color = ph.c === '#9ca3af' ? '#111827' : ph.c; }
+}
+function srFrameHtml(frame) {
+    return escapeHtml(frame).replace(/\[([^\]]+)\]/g, '<span style="background:#fef3c7;color:#92400e;border-radius:8px;padding:1px 8px;font-weight:700;white-space:nowrap">$1</span>');
+}
+function srSpeak(text, slow) {
+    if (!('speechSynthesis' in window)) return;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = slow ? 0.7 : 0.92; speechSynthesis.speak(u); } catch (e) { }
+}
+QX.structure = {
+    builder: () => qxInstr('Spoken question (e.g. What do you usually do at the weekend?)') +
+        qxHint('The student hears this first. The structure appears only when they (or you) press Reveal.') +
+        `<textarea class="sr-frame w-full px-3 py-2 border rounded bg-white text-sm mb-2" rows="2" placeholder="Target structure, e.g. Usually I [Present Simple], because..."></textarea>
+         <input type="text" class="sr-model w-full px-3 py-2 border rounded bg-white text-sm mb-2" placeholder="Model sentence (optional, shown after speaking)">
+         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2 text-sm text-gray-700">
+            <label class="flex flex-col gap-1">Lock-In (seconds)<input type="number" min="0" max="120" value="10" class="sr-lock ${qxIn}"></label>
+            <label class="flex flex-col gap-1">Speak (seconds)<input type="number" min="5" max="300" value="20" class="sr-speak ${qxIn}"></label>
+            <label class="flex flex-col gap-1 col-span-2">Anchor cue (optional)<input type="text" class="sr-cue ${qxIn}" placeholder="10s Lock-In → 20s Speak"></label>
+         </div>
+         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm text-gray-700">
+            <label class="flex flex-col gap-1">Tense tag (optional)<input type="text" class="sr-tag ${qxIn}" placeholder="Present Simple"></label>
+            <label class="flex flex-col gap-1">Who reveals the structure?<select class="sr-ctl ${qxIn}"><option value="student">Student (self-reveal)</option><option value="teacher">Teacher (live mode)</option></select></label>
+            <label class="flex items-center gap-2 mt-5"><input type="checkbox" class="sr-listen" checked> Listen first (hide the text until revealed)</label>
+         </div>`,
+    collect(b, n) {
+        const text = b.querySelector('.q-text-input').value.trim();
+        if (!text) return { error: `Question ${n} needs the spoken question.` };
+        const frame = b.querySelector('.sr-frame').value.trim();
+        if (!frame) return { error: `Question ${n} needs the target structure (for example: Usually I [Present Simple], because...).` };
+        const t = SR.norm({ lock: b.querySelector('.sr-lock').value, speak: b.querySelector('.sr-speak').value });
+        return { data: { type: 'structure', text, frame, model: b.querySelector('.sr-model').value.trim(), cue: b.querySelector('.sr-cue').value.trim(), tag: b.querySelector('.sr-tag').value.trim(), lock: t.lock, speak: t.speak, control: b.querySelector('.sr-ctl').value === 'teacher' ? 'teacher' : 'student', listenFirst: b.querySelector('.sr-listen').checked } };
+    },
+    fill(b, q) {
+        b.querySelector('.q-text-input').value = q.text || ''; b.querySelector('.sr-frame').value = q.frame || ''; b.querySelector('.sr-model').value = q.model || '';
+        b.querySelector('.sr-lock').value = q.lock != null ? q.lock : 10; b.querySelector('.sr-speak').value = q.speak || 20;
+        b.querySelector('.sr-cue').value = q.cue || ''; b.querySelector('.sr-tag').value = q.tag || '';
+        b.querySelector('.sr-ctl').value = q.control === 'teacher' ? 'teacher' : 'student'; b.querySelector('.sr-listen').checked = q.listenFirst !== false;
+    },
+    init(qi, q) { studentAnswers[qi] = ''; QXS[qi] = { revealed: false, done: false, timer: null, textShown: false }; },
+    _live: () => !!(window.liveExActive || (typeof liveOpening !== 'undefined' && liveOpening)),
+    _teacherMode(qi, q) { return q.control === 'teacher' && QX.structure._live(); },
+    render(qi, q) {
+        const S = QXS[qi] = QXS[qi] || {}, body = qxBody(qi); if (!body) return;
+        const t = SR.norm(q); S.q = q;
+        const h = body.parentElement && body.parentElement.querySelector('h4');
+        S.h4 = h; if (h) { S.fullHead = h.innerHTML; S.num = (h.textContent.match(/^Q(\d+)\./) || [])[1] || String(qi + 1); }
+        S.listen = q.listenFirst !== false;
+        if (h && S.listen) h.innerHTML = 'Q' + S.num + '. &#128266; Listen to the question';
+        S.timer = new SRTimer(t.lock, t.speak, tm => { srPaint(document.getElementById('sr-ring-' + qi), tm); QX.structure._paintState(qi); }, ph => { if (ph === 'done') { S.done = true; } QX.structure._paintState(qi); });
+        const cue = q.cue || `${t.lock}s Lock-In → ${t.speak}s Speak`;
+        const teacher = QX.structure._teacherMode(qi, q);
+        body.innerHTML = `<div class="sr" id="sr-${qi}">
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+                <button type="button" onclick="window.srHear(${qi})" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm">&#128266; Hear the question</button>
+                <button type="button" onclick="window.srHear(${qi}, true)" class="px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-sm" title="Slower">Slow</button>
+                ${S.listen ? `<button type="button" id="sr-showtext-${qi}" onclick="window.srShowText(${qi})" class="px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-gray-600">Show text</button>` : ''}
+                <button type="button" onclick="window.srSound()" class="ml-auto px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-sm" title="Sound on / off" id="sr-snd-${qi}">${SR.sound ? '&#128276;' : '&#128277;'}</button>
+            </div>
+            <div id="sr-pre-${qi}" class="rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50 p-5 text-center">
+                ${teacher ? '<p class="text-gray-600">Listen carefully. <b>Your teacher will show the structure.</b></p>'
+                    : `<p class="text-gray-600 mb-3">Listen first, then think about how you will answer.</p><button type="button" onclick="window.srReveal(${qi})" class="px-6 py-3 rounded-xl bg-gray-900 hover:bg-black text-white font-bold">Reveal structure</button>`}
+            </div>
+            <div id="sr-card-${qi}" class="hidden rounded-2xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5">
+                ${q.tag ? `<span class="inline-block text-xs font-bold uppercase tracking-wide bg-white border border-amber-300 text-amber-800 rounded-full px-3 py-1 mb-2">${escapeHtml(q.tag)}</span>` : ''}
+                <p class="text-xl sm:text-2xl font-semibold text-gray-900 leading-relaxed">${srFrameHtml(q.frame)}</p>
+                <p class="text-sm text-amber-800 mt-2 font-medium">${escapeHtml(cue)}</p>
+                <div class="flex flex-wrap items-center gap-5 mt-4">
+                    ${srRingHtml('sr-ring-' + qi)}
+                    <div class="flex-1 min-w-[12rem]">
+                        <p id="sr-label-${qi}" class="text-lg font-semibold text-gray-700 mb-3">Ready</p>
+                        <div id="sr-ctrls-${qi}" class="flex flex-wrap gap-2">
+                            <button type="button" id="sr-go-${qi}" onclick="window.srStart(${qi})" class="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-sm">&#9654; Start</button>
+                            <button type="button" onclick="window.srPause(${qi})" class="px-4 py-2.5 rounded-xl border border-gray-300 bg-white text-sm font-medium">&#10074;&#10074; Pause</button>
+                            <button type="button" onclick="window.srReset(${qi})" class="px-4 py-2.5 rounded-xl border border-gray-300 bg-white text-sm font-medium">&#8634; Reset</button>
+                            <button type="button" onclick="window.srNext(${qi})" class="px-4 py-2.5 rounded-xl border border-gray-300 bg-white text-sm font-medium">Next &#8594;</button>
+                        </div>
+                        <p id="sr-teachernote-${qi}" class="hidden text-sm text-gray-500">Your teacher controls the timer.</p>
+                    </div>
+                </div>
+                <div id="sr-model-${qi}" class="hidden mt-4 pt-3 border-t border-amber-200 text-sm text-gray-700"><b>Model:</b> ${escapeHtml(q.model || '')}</div>
+            </div>
+        </div>`;
+        srPaint(document.getElementById('sr-ring-' + qi), S.timer);
+        QX.structure._paintState(qi);
+    },
+    _paintState(qi) {
+        const S = QXS[qi]; if (!S || !S.timer) return; const q = S.q, tm = S.timer;
+        const lab = document.getElementById('sr-label-' + qi); if (lab) { const ph = SR_PH[tm.phase]; lab.textContent = ph.t; lab.style.color = tm.phase === 'idle' ? '#374151' : ph.c; }
+        const go = document.getElementById('sr-go-' + qi); if (go) go.innerHTML = tm.running ? '&#9654; Running' : (tm.phase === 'lock' || tm.phase === 'speak') ? '&#9654; Resume' : '&#9654; Start';
+        const teacher = QX.structure._teacherMode(qi, q) || S.remote;
+        const ctr = document.getElementById('sr-ctrls-' + qi), tn = document.getElementById('sr-teachernote-' + qi);
+        if (ctr) ctr.classList.toggle('hidden', !!teacher); if (tn) tn.classList.toggle('hidden', !teacher);
+        const md = document.getElementById('sr-model-' + qi); if (md) md.classList.toggle('hidden', !(q.model && (tm.phase === 'done' || S.rev)));
+    },
+    answered: () => true,
+    score: () => ({ score: 0, total: 0 }),
+    live: qi => { const S = QXS[qi]; if (!S) return ''; return S.done ? 'Spoke it ✓' : S.revealed ? 'Structure revealed, in progress' : 'Listening'; },
+    review(qi, q) {
+        const S = QXS[qi] = QXS[qi] || {}; S.rev = true;
+        if (S.h4 && S.fullHead) S.h4.innerHTML = S.fullHead;
+        QX.structure._paintState(qi);
+        setFeedback(qi, true, '&#10004; Speaking practice' + (q.model ? '<div class="mt-1"><b>Model:</b> ' + escapeHtml(q.model) + '</div>' : ''));
+    },
+    // teacher -> student commands during a live exercise
+    remote(op) {
+        const qi = op.qi, S = QXS[qi]; if (S == null || !S.timer) return;
+        S.remote = true; const a = op.a, q = S.q;
+        if (a === 'focus') { const el = document.getElementById('sr-' + qi); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        else if (a === 'say') window.srHear(qi);
+        else if (a === 'reveal') window.srReveal(qi, true);
+        else if (a === 'start') { window.srReveal(qi, true); S.timer.start(); }
+        else if (a === 'pause') S.timer.pause();
+        else if (a === 'reset') { S.timer.reset(); S.done = false; QX.structure._paintState(qi); srPaint(document.getElementById('sr-ring-' + qi), S.timer); }
+        else if (a === 'hide') window.srHide(qi);
+        QX.structure._paintState(qi);
+    }
+};
+window.srHear = (qi, slow) => { const S = QXS[qi]; if (S && S.q) srSpeak(S.q.text, !!slow); };
+window.srShowText = qi => { const S = QXS[qi]; if (!S) return; if (S.h4 && S.fullHead) S.h4.innerHTML = S.fullHead; S.textShown = true; const b = document.getElementById('sr-showtext-' + qi); if (b) b.classList.add('hidden'); };
+window.srReveal = (qi, fromTeacher) => {
+    const S = QXS[qi]; if (!S) return; S.revealed = true;
+    window.srShowText(qi);
+    const pre = document.getElementById('sr-pre-' + qi), card = document.getElementById('sr-card-' + qi);
+    if (pre) pre.classList.add('hidden'); if (card) card.classList.remove('hidden');
+    QX.structure._paintState(qi);
+};
+window.srHide = qi => {
+    const S = QXS[qi]; if (!S) return; S.revealed = false; if (S.timer) S.timer.reset();
+    const pre = document.getElementById('sr-pre-' + qi), card = document.getElementById('sr-card-' + qi);
+    if (pre) pre.classList.remove('hidden'); if (card) card.classList.add('hidden');
+    QX.structure._paintState(qi);
+};
+window.srStart = qi => { const S = QXS[qi]; if (S && S.timer) { S.timer.start(); } };
+window.srPause = qi => { const S = QXS[qi]; if (S && S.timer) S.timer.pause(); };
+window.srReset = qi => { const S = QXS[qi]; if (S && S.timer) { S.timer.reset(); S.done = false; QX.structure._paintState(qi); srPaint(document.getElementById('sr-ring-' + qi), S.timer); } };
+window.srNext = qi => {
+    const qs = (activeExerciseData && activeExerciseData.questions) || [];
+    for (let k = qi + 1; k < qs.length; k++) { const el = document.getElementById('qbody-' + k); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } }
+    const sb = document.querySelector('#active-exercise-view button[onclick*="submit"], #submit-exercise-btn'); if (sb) sb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+window.srSound = () => { SR.sound = !SR.sound; try { localStorage.setItem('sr_sound', SR.sound ? '1' : '0'); } catch (e) { } document.querySelectorAll('[id^="sr-snd-"]').forEach(b => { b.innerHTML = SR.sound ? '&#128276;' : '&#128277;'; }); if (SR.sound) SR.goChime(); };
+
 QX.dragfill = {
     builder: () => qxInstr('Instruction (e.g. Drag each word into the right gap)') +
         qxHint('Write the text and put each missing word in [square brackets], e.g. <b>She [goes] to school and [eats] lunch.</b> The words become draggable chips (shuffled). Several lines are fine.') +
@@ -6530,6 +6767,7 @@ window.liveExStudentOp = function (op) {
         if (q && q.type === 'essay') { QXS[op.qi] = QXS[op.qi] || {}; QXS[op.qi].grade = { pts: op.pts, cm: op.cm }; QX.essay.showGrade(op.qi, q); studentBoard.showToast('Your teacher corrected a written answer.'); }
         return;
     }
+    if (op.t === 'ex_sr') { if (QX.structure && QX.structure.remote) QX.structure.remote(op); return; }
     if (op.t === 'ex_end') endStudentLive(true);
     else if (op.t === 'ex_reveal') {
         exSettings.showResult = 'answers';
@@ -6682,6 +6920,7 @@ function renderLiveEx() {
     if (!setup) return;
     setup.classList.toggle('hidden', liveExT.active);
     run.classList.toggle('hidden', !liveExT.active);
+    if (window.srCtlSync) window.srCtlSync();
     if (!liveExT.active) return;
     const fa = document.activeElement;
     if (fa && fa.closest && fa.closest('#live-ex-students') && /^(INPUT|SELECT|TEXTAREA)$/.test(fa.tagName)) { liveExT.deferred = true; return; }   // don't steal the teacher's typing
@@ -7789,9 +8028,87 @@ function renderLiveEx() {
   };
   function tab(name) {
     document.querySelectorAll('#bd-drawer .bd-drawer-tabs [data-dt]').forEach(b => b.classList.toggle('on', b.dataset.dt === name));
-    ['ex', 'live', 'less'].forEach(k => { const p = $('bdd-' + k); if (p) p.classList.toggle('hidden', k !== name); });
+    ['ex', 'live', 'less', 'notes'].forEach(k => { const p = $('bdd-' + k); if (p) p.classList.toggle('hidden', k !== name); });
     if (name === 'ex') renderEx();
+    if (name === 'notes') fixLoad();
   }
+  window.bdDrawerTab = function (n) { const d = $('bd-drawer'); if (d && !d.classList.contains('open')) window.bdDrawerToggle(true); tab(n); };
+  // ---- 3-Fix Replay notes ----
+  const fixKey = () => 'sr_fix_' + curCls() + '_' + new Date().toISOString().slice(0, 10);
+  function fixInputs() { return [...document.querySelectorAll('#bdd-notes .sr-fix')]; }
+  function fixLoad() {
+    let v = []; try { v = JSON.parse(localStorage.getItem(fixKey()) || '[]'); } catch (e) { }
+    fixInputs().forEach((i, k) => { i.value = v[k] || ''; });
+    const w = $('sr-fix-who'); if (w) w.textContent = curCls() ? 'Class / student: ' + curCls() : 'Choose a class at the top first.';
+  }
+  document.addEventListener('input', e => { if (e.target && e.target.classList && e.target.classList.contains('sr-fix')) { try { localStorage.setItem(fixKey(), JSON.stringify(fixInputs().map(i => i.value))); } catch (x) { } } });
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'board-class-select') fixLoad(); });
+  const fixText = () => fixInputs().map(i => i.value.trim()).filter(Boolean).map((t, k) => (k + 1) + '. ' + t.replace(/^\d+\.\s*/, '')).join('\n');
+  const fixMsg = (t, ok) => { const m = $('sr-fix-msg'); if (!m) return; m.textContent = t; m.className = 'text-xs mt-2 ' + (ok ? 'text-green-700' : 'text-red-600'); };
+  window.srFixCopy = async function () { const t = fixText(); if (!t) return fixMsg('Write at least one fix first.', false); try { await navigator.clipboard.writeText(t); fixMsg('Copied.', true); } catch (e) { fixMsg('Could not copy. Select the text and copy it by hand.', false); } };
+  window.srFixClear = function () { fixInputs().forEach(i => { i.value = ''; }); try { localStorage.removeItem(fixKey()); } catch (e) { } fixMsg('', true); };
+  window.srFixSend = async function () {
+    const t = fixText(), cls = curCls();
+    if (!cls) return fixMsg('Choose a class first.', false);
+    if (!t) return fixMsg('Write at least one fix first.', false);
+    if (!confirm('Send these fixes to ' + cls + ' now? They will see them in Messages and get a notification.')) return;
+    fixMsg('Sending...', true);
+    try {
+      const r = await window.__adminCall({ action: 'save_reminder', kind: 'custom', item_id: '', class_name: cls, send_at: new Date().toISOString(), title: 'Your 3 quick fixes from today', message: t, link_url: '', repeat_days: [], tz_offset: new Date().getTimezoneOffset() });
+      const x = await window.__adminCall({ action: 'send_now', id: r.reminder.id });
+      fixMsg('Sent to ' + (x.sent != null ? x.sent : 'the') + ' student(s). They will see it in Messages.', true);
+    } catch (e) { fixMsg('Could not send: ' + (e.message || e), false); }
+  };
+  // ---- Speaking-drill controls (live) ----
+  window.srCtlSync = function () {
+    const box = $('sr-ctl'); if (!box) return;
+    const ex = liveExT.ex, list = (liveExT.active && ex) ? ex.questions.map((q, i) => ({ q, i })).filter(x => x.q.type === 'structure') : [];
+    if (!list.length) { box.classList.add('hidden'); liveExT.srSid = null; return; }
+    box.classList.remove('hidden');
+    if (liveExT.srSid === liveExT.sid) return;
+    liveExT.srSid = liveExT.sid;
+    box.innerHTML = `<div class="flex items-center justify-between mb-2"><b class="text-sm text-amber-900">&#127919; Speaking drill</b><button type="button" onclick="window.bdDrawerTab('notes')" class="text-xs underline text-amber-900">&#128221; 3 fixes</button></div>
+      <select id="sr-ctl-q" onchange="window.srCtlPick()" class="w-full text-sm border border-amber-300 rounded-lg px-2 py-1.5 mb-3 bg-white">${list.map(x => `<option value="${x.i}">Q${x.i + 1}${x.q.tag ? ' \u00b7 ' + escapeHtml(x.q.tag) : ''} \u00b7 ${escapeHtml(String(x.q.text).slice(0, 48))}</option>`).join('')}</select>
+      <div class="flex items-center gap-3 mb-3">${srRingHtml('sr-ctl-ring', 84)}<div><div id="sr-ctl-label" class="text-sm font-semibold text-gray-700">Ready</div><div id="sr-ctl-frame" class="text-xs text-gray-600 mt-1"></div></div></div>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button type="button" onclick="window.srCtl('say')" class="px-2 py-2 text-xs font-semibold rounded-lg border border-gray-300 bg-white">&#128266; Say</button>
+        <button type="button" onclick="window.srCtl('reveal')" class="px-2 py-2 text-xs font-semibold rounded-lg border border-gray-300 bg-white">&#128065; Reveal</button>
+        <button type="button" onclick="window.srCtl('start')" class="px-2 py-2 text-xs font-semibold rounded-lg bg-green-600 text-white">&#9654; Start</button>
+        <button type="button" onclick="window.srCtl('pause')" class="px-2 py-2 text-xs font-semibold rounded-lg border border-gray-300 bg-white">&#10074;&#10074; Pause</button>
+        <button type="button" onclick="window.srCtl('reset')" class="px-2 py-2 text-xs font-semibold rounded-lg border border-gray-300 bg-white">&#8634; Reset</button>
+        <button type="button" onclick="window.srCtl('next')" class="px-2 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white">Next &#9197;</button>
+      </div>
+      <p class="text-[11px] text-amber-900/80 mt-2">You control every student's screen for this question. Start also reveals the structure.</p>`;
+    window.srCtlPick(true);
+  };
+  function srCtlPaint() {
+    const t = liveExT.srT; if (!t) return;
+    srPaint($('sr-ctl-ring'), t);
+    const l = $('sr-ctl-label'); if (l) { const ph = SR_PH[t.phase]; l.textContent = ph.t; l.style.color = t.phase === 'idle' ? '#374151' : ph.c; }
+  }
+  window.srCtlPick = function (silent) {
+    const sel = $('sr-ctl-q'); if (!sel) return; const qi = parseInt(sel.value, 10), q = liveExT.ex.questions[qi]; if (!q) return;
+    if (liveExT.srT) liveExT.srT.pause();
+    const t = SR.norm(q); liveExT.srQ = qi;
+    liveExT.srT = new SRTimer(t.lock, t.speak, srCtlPaint, srCtlPaint);
+    const f = $('sr-ctl-frame'); if (f) f.innerHTML = srFrameHtml(q.frame);
+    srCtlPaint();
+    if (silent !== true && teacherBoard) teacherBoard.send({ t: 'ex_sr', sid: liveExT.sid, qi, a: 'focus' });
+  };
+  window.srCtl = function (a) {
+    if (!liveExT.active || !teacherBoard) return;
+    const sel = $('sr-ctl-q'); if (!sel) return;
+    if (a === 'next') {
+      const opts = [...sel.options], cur = opts.findIndex(o => o.value === String(liveExT.srQ));
+      teacherBoard.send({ t: 'ex_sr', sid: liveExT.sid, qi: liveExT.srQ, a: 'reset' });
+      sel.selectedIndex = (cur + 1) % opts.length; window.srCtlPick(); return;
+    }
+    const qi = liveExT.srQ; if (qi == null) return;
+    teacherBoard.send({ t: 'ex_sr', sid: liveExT.sid, qi, a });
+    const t = liveExT.srT;
+    if (a === 'start' && t) t.start(); else if (a === 'pause' && t) t.pause(); else if (a === 'reset' && t) t.reset();
+    srCtlPaint();
+  };
   window.bdBoardAct = function (a) { const b = window.teacherBoard; if (!b) { alert('Choose a class first.'); return; } b.action(a); };
   function curCls() { const s = $('board-class-select'); return s ? s.value : ''; }
   function exList() {
