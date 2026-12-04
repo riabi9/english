@@ -2783,6 +2783,10 @@ window.adminAddQuestionBlock = function(type) {
             mistake: 'mistake', findthemistake: 'mistake', error: 'mistake', errorcorrection: 'mistake',
             essay: 'essay', paragraph: 'essay', writing: 'essay',
             structure: 'structure', timed: 'structure', timedstructure: 'structure', structurereveal: 'structure', speaking: 'structure', reveal: 'structure',
+            ytclip: 'ytclip', youtube: 'ytclip', yt: 'ytclip', video: 'ytclip', videoclip: 'ytclip', clip: 'ytclip', ytpart: 'ytclip', part: 'ytclip',
+            ytmcq: 'yt_mcq', ytmc: 'yt_mcq', clipmcq: 'yt_mcq', ytshort: 'yt_short', clipshort: 'yt_short', ytanswer: 'yt_short',
+            ytdictation: 'yt_dictation', ytdict: 'yt_dictation', clipdictation: 'yt_dictation',
+            ytpredict: 'yt_predict', ytprediction: 'yt_predict', clippredict: 'yt_predict', ytprediction2: 'yt_predict',
             dragfill: 'dragfill', dragandDrop: 'dragfill', draganddrop: 'dragfill', dragdrop: 'dragfill', wordbank: 'dragfill'
         };
         const IMPORT_TRUE = ['true', 't', 'yes', 'y', '1', 'vrai', 'v', 'صح', 'صحيح', 'نعم'];
@@ -2814,6 +2818,50 @@ window.adminAddQuestionBlock = function(type) {
             return { data: { type: 'mcq', text, options, correctIndex: String(correctIndex) } };
         }
 
+        // ---- YouTube clip import helpers ----
+        // Excel turns a typed "1:05" into a time of day (1h05m). We undo that: minutes:seconds was meant.
+        function importTime(v) {
+            if (v === null || v === undefined || v === '') return null;
+            if (typeof v === 'number') {
+                if (v > 0 && v < 1) { const sec = Math.round(v * 86400); return sec % 60 === 0 ? sec / 60 : sec; }
+                return v;
+            }
+            return ytParse(String(v).trim());
+        }
+        function importClipTimes(startCell, endCell) {
+            if (typeof startCell === 'string' && !endCell) {                       // "0:04 - 0:15" in one cell
+                const m = startCell.trim().match(/^(.+?)\s*(?:-|–|—|\bto\b)\s*(.+)$/i);
+                if (m) { startCell = m[1]; endCell = m[2]; }
+            }
+            const st = importTime(startCell), en = importTime(endCell);
+            if (Number.isNaN(st) || Number.isNaN(en)) return { error: 'Start / End must look like 1:05 (minutes:seconds)' };
+            const start = st || 0, end = en == null ? null : en;
+            if (end != null && end <= start) return { error: 'End must be after Start' };
+            return { start, end };
+        }
+        // "loop 2 | max 3 | strict | lock | notes: listen for the numbers"  ->  clip settings
+        function importClipSettings(str) {
+            const out = { repeatMode: 'manual_replay', repeatCount: 2, maxPlays: 0, strictClipLock: false, lockQuestionsUntilPlayed: false, unlockOn: 'played', showKey: true, notes: '', notesVisible: 'hidden' };
+            const bad = [];
+            String(str || '').split('|').map(x => x.trim()).filter(Boolean).forEach(tok => {
+                const k = tok.toLowerCase().replace(/\s+/g, ' ');
+                let m;
+                if ((m = tok.match(/^notes\s*(after)?\s*[:=]\s*([\s\S]*)$/i))) { out.notes = m[2].trim(); out.notesVisible = m[1] ? 'afterSubmit' : 'always'; }
+                else if (k === 'manual' || k === 'replay') out.repeatMode = 'manual_replay';
+                else if (k === 'loop' || k === 'autoloop' || k === 'auto-loop') out.repeatMode = 'auto_loop_ab';
+                else if ((m = k.match(/^(?:loop|repeat)?\s*x?\s*(\d+)\s*(?:x|times)?$/)) && /x|times|loop|repeat/.test(k)) { out.repeatMode = 'loop_n_times'; out.repeatCount = Math.max(2, Math.min(20, parseInt(m[1], 10))); }
+                else if ((m = k.match(/^(?:max|listens|plays)\s*[:=]?\s*(\d+)$/))) out.maxPlays = parseInt(m[1], 10);
+                else if (k === 'strict' || k === 'lockclip') out.strictClipLock = true;
+                else if (k === 'free') out.strictClipLock = false;
+                else if (k === 'lock' || k === 'locked') { out.lockQuestionsUntilPlayed = true; out.unlockOn = 'played'; }
+                else if (k === 'lockend' || k === 'lockfinish' || k === 'lock end') { out.lockQuestionsUntilPlayed = true; out.unlockOn = 'finished'; }
+                else if (k === 'nolock') out.lockQuestionsUntilPlayed = false;
+                else if (k === 'hidekey' || k === 'nokey') out.showKey = false;
+                else bad.push(tok);
+            });
+            return { settings: out, bad };
+        }
+
         // rows = array of arrays (first row with a "Type" cell is the header). Returns { questions, errors }.
         function parseExerciseRows(rows, rowOffset = 0) {
             const questions = [];
@@ -2823,18 +2871,25 @@ window.adminAddQuestionBlock = function(type) {
             const h = rows.findIndex(r => (r || []).some(c => importKey(c) === 'type'));
             if (h < 0) return { questions, errors: ['Could not find the header row. The first row must contain the headers: Type, Question, Option 1, Option 2 ... Correct. Download the template to see the layout.'] };
 
-            const col = { type: -1, question: -1, correct: -1, options: [] };
+            const col = { type: -1, question: -1, correct: -1, options: [], start: -1, end: -1, pause: -1, hint: -1, points: -1, expl: -1, settings: -1 };
             rows[h].forEach((c, i) => {
                 const k = importKey(c);
                 if (k === 'type') col.type = i;
                 else if (['question', 'text', 'statement', 'instruction'].includes(k)) { if (col.question < 0) col.question = i; }
                 else if (['correct', 'answer', 'correctanswer'].includes(k)) col.correct = i;
+                else if (['start', 'startat', 'from', 'clipstart'].includes(k)) col.start = i;
+                else if (['end', 'endat', 'to', 'clipend'].includes(k)) col.end = i;
+                else if (['pause', 'pauseat'].includes(k)) col.pause = i;
+                else if (['hint', 'hintat'].includes(k)) col.hint = i;
+                else if (['points', 'pts', 'score'].includes(k)) col.points = i;
+                else if (['explanation', 'feedback'].includes(k)) col.expl = i;
+                else if (['settings', 'clipsettings'].includes(k)) col.settings = i;
                 else if (/^(option|opt|item|pair|choice)\d+$/.test(k)) col.options.push(i);
             });
             if (col.question < 0) return { questions, errors: ['The header row needs a "Question" column.'] };
             if (col.options.length === 0) return { questions, errors: ['The header row needs "Option 1", "Option 2"... columns.'] };
 
-            let currentPassage = null;
+            let currentPassage = null, currentClip = null, ytLast = { videoId: '', settings: null };
 
             for (let i = h + 1; i < rows.length; i++) {
                 const r = rows[i] || [];
@@ -2844,13 +2899,14 @@ window.adminAddQuestionBlock = function(type) {
                 if (typeRaw.startsWith('#')) continue;                     // comment row
 
                 const type = IMPORT_TYPES[importKey(typeRaw)];
-                if (!type) { fail(rowNo, `unknown type "${typeRaw}". Use mcq, tf, multi, short, fill, dragfill, mistake, build, dictation, sort, reorder, match, link, essay, passage or passage_q.`); continue; }
+                if (!type) { fail(rowNo, `unknown type "${typeRaw}". Use mcq, tf, multi, short, fill, dragfill, mistake, build, dictation, sort, reorder, match, link, essay, structure, passage, passage_q, or for video clips: ytclip, yt_mcq, yt_short, yt_dictation, yt_predict.`); continue; }
 
                 const text = importCell(r[col.question]);
                 const raw = col.options.map(ci => importCell(r[ci]));
                 const correctRaw = col.correct >= 0 ? importCell(r[col.correct]) : '';
 
                 if (type !== 'passage_q') currentPassage = null;
+                if (type !== 'ytclip' && !String(type).startsWith('yt_')) currentClip = null;
 
                 if (type === 'mcq') {
                     const res = buildImportMcq(text, raw, correctRaw);
@@ -2936,6 +2992,44 @@ window.adminAddQuestionBlock = function(type) {
                         questions.push({ type, text, frame, model: raw[1] || '', cue: raw[2] || '', tag: raw[3] || '', lock: tt.lock, speak: tt.speak, control: /teacher/i.test(correctRaw) ? 'teacher' : 'student', listenFirst: !/\b(text|visible|show)\b/i.test(correctRaw) });
                     }
 
+                } else if (type === 'ytclip') {
+                    const vid = raw[0] ? ytVid(raw[0]) : ytLast.videoId;
+                    const badClip = msg => { fail(rowNo, msg); currentClip = { bad: true, items: [] }; };
+                    if (raw[0] && !vid) { badClip(`"${raw[0]}" is not a valid YouTube link or video ID (Option 1)`); continue; }
+                    if (!vid) { badClip('Option 1 must be the YouTube link or video ID (it can be left empty only when an earlier ytclip row already gave the video)'); continue; }
+                    if (col.start < 0 || col.end < 0) { badClip('the header row needs "Start" and "End" columns for ytclip rows - download the new template'); continue; }
+                    const tm = importClipTimes(r[col.start], r[col.end]);
+                    if (tm.error) { badClip(tm.error); continue; }
+                    const cellSet = col.settings >= 0 ? importCell(r[col.settings]) : '';
+                    const ps = cellSet ? importClipSettings(cellSet) : { settings: Object.assign({}, ytLast.settings || importClipSettings('').settings, { notes: '', notesVisible: 'hidden' }), bad: [] };
+                    if (ps.bad.length) { badClip(`unknown setting "${ps.bad[0]}". Use: manual, loop, loop 3, max 3, strict, lock, lockend, hidekey, notes: text (separate with |)`); continue; }
+                    ytLast = { videoId: vid, settings: ps.settings };
+                    currentClip = Object.assign({ type: 'ytclip', text: text || 'Watch the clip and answer the questions.', videoId: vid, startSeconds: tm.start, endSeconds: tm.end, items: [], rowNo }, ps.settings);
+                    questions.push(currentClip);
+
+                } else if (String(type).startsWith('yt_')) {
+                    if (!currentClip) { fail(rowNo, `a ${typeRaw} row must come right after a ytclip row`); continue; }
+                    if (currentClip.bad) continue;
+                    if (!text) { fail(rowNo, 'the question text is empty'); continue; }
+                    const pa = col.pause >= 0 ? importTime(r[col.pause]) : null, hi = col.hint >= 0 ? importTime(r[col.hint]) : null;
+                    if (Number.isNaN(pa) || Number.isNaN(hi)) { fail(rowNo, 'Pause / Hint must look like 0:12 (minutes:seconds)'); continue; }
+                    if (pa != null && (pa < currentClip.startSeconds || (currentClip.endSeconds != null && pa > currentClip.endSeconds))) { fail(rowNo, `Pause time ${ytFmt(pa)} is outside the clip (${ytFmt(currentClip.startSeconds)}-${currentClip.endSeconds != null ? ytFmt(currentClip.endSeconds) : 'end'})`); continue; }
+                    const it = { prompt: text, points: Math.max(0, parseFloat(col.points >= 0 ? importCell(r[col.points]) : '')) || 1, explanation: col.expl >= 0 ? importCell(r[col.expl]) : '' };
+                    if (pa != null) it.pauseAtSeconds = pa;
+                    if (hi != null) it.hintSeconds = hi;
+                    if (type === 'yt_mcq') {
+                        const res = buildImportMcq(text, raw, correctRaw);
+                        if (res.error) { fail(rowNo, res.error); continue; }
+                        Object.assign(it, { type: 'mcq', options: res.data.options, answer: parseInt(res.data.correctIndex, 10) });
+                    } else if (type === 'yt_short' || type === 'yt_dictation') {
+                        const answers = raw.filter(Boolean);
+                        if (!answers.length) { fail(rowNo, 'put at least one accepted answer in the Option columns' + (type === 'yt_dictation' ? ' (Option 1 = the full sentence)' : '')); continue; }
+                        Object.assign(it, { type: 'short', answers, dictation: type === 'yt_dictation' });
+                    } else {
+                        Object.assign(it, { type: 'prediction', model: raw[0] || '' }); delete it.points;
+                    }
+                    currentClip.items.push(it);
+
                 } else if (type === 'dragfill') {
                     const body = raw[0] || '', pp = body ? qxParse(body) : { answers: [] };
                     if (!pp.answers.length || pp.answers.some(a => !a.length)) fail(rowNo, 'Option 1 must be the text with at least one [gap]');
@@ -2956,6 +3050,10 @@ window.adminAddQuestionBlock = function(type) {
             questions.forEach(q => {
                 if (q.type === 'passage') {
                     if (q.questions.length === 0) errors.push(`Row ${q.rowNo}: this passage has no valid passage_q questions after it`);
+                    delete q.rowNo;
+                }
+                if (q.type === 'ytclip') {
+                    if (q.items.length === 0) errors.push(`Row ${q.rowNo}: this ytclip has no questions after it (add yt_mcq, yt_short, yt_dictation or yt_predict rows directly under it)`);
                     delete q.rowNo;
                 }
             });
@@ -3014,7 +3112,7 @@ window.adminAddQuestionBlock = function(type) {
                 return false;
             }
             loadImportedQuestions(questions);
-            const total = questions.reduce((n, q) => n + (q.type === 'passage' ? q.questions.length : 1), 0);
+            const total = questions.reduce((n, q) => n + (q.type === 'passage' ? q.questions.length : q.type === 'ytclip' ? q.items.filter(i => i.type !== 'prediction').length : 1), 0);
             showImportMessage('ok', `Imported ${questions.length} question block${questions.length === 1 ? '' : 's'} (${total} scored question${total === 1 ? '' : 's'}). Review them below, set the title and class, then press Publish.`);
             return true;
         }
@@ -3035,11 +3133,12 @@ window.adminAddQuestionBlock = function(type) {
         };
 
         function buildTemplateWorkbook() {
-            const header = ['Type', 'Question', 'Option 1', 'Option 2', 'Option 3', 'Option 4', 'Option 5', 'Option 6', 'Option 7', 'Option 8', 'Correct'];
-            const row = (type, question, options, correct) => {
+            const header = ['Type', 'Question', 'Option 1', 'Option 2', 'Option 3', 'Option 4', 'Option 5', 'Option 6', 'Option 7', 'Option 8', 'Correct', 'Start', 'End', 'Pause', 'Hint', 'Points', 'Explanation', 'Settings'];
+            const row = (type, question, options, correct, extra) => {
                 const r = [type, question];
                 for (let i = 0; i < 8; i++) r.push(options[i] || '');
                 r.push(correct || '');
+                if (extra) extra.forEach(x => r.push(x));
                 return r;
             };
             const questions = [
@@ -3061,7 +3160,15 @@ window.adminAddQuestionBlock = function(type) {
                 row('dictation', 'Listen and type what you hear', ['She goes to school by bus.', 'They are playing football.'], 'US'),
                 row('sort', 'Put each item in the correct group', ['Fruits | apple; banana; orange', 'Vegetables | carrot; potato; onion'], ''),
                 row('essay', 'Write a paragraph about your last holiday (5-8 sentences).', ['Model answer for the teacher (optional)'], '10 | 50'),
-                row('structure', 'What do you usually do at the weekend?', ['Usually I [Present Simple], because...', 'Usually I visit my family, because I miss them.', '10s Lock-In -> 20s Speak', 'Present Simple'], '10 | 20')
+                row('structure', 'What do you usually do at the weekend?', ['Usually I [Present Simple], because...', 'Usually I visit my family, because I miss them.', '10s Lock-In -> 20s Speak', 'Present Simple'], '10 | 20'),
+                // ---- YouTube clips: one ytclip row = one part of a video; the yt_ rows under it are its questions ----
+                //                                                                                    Start   End     Pause   Hint    Pts  Explanation                                  Settings
+                row('ytclip', 'Part 1 - Listen to the introduction.', ['https://youtu.be/jNQXAC9IVRw'], '', ['0:00', '0:06', '', '', '', '', 'loop 2 | max 3 | lock']),
+                row('yt_mcq', 'Where is the speaker?', ['At a zoo', 'At a farm', 'On a beach'], 'A', ['', '', '', '0:02', '1', 'He says he is in front of the elephants.', '']),
+                row('yt_short', 'Which animals are behind him?', ['elephants', 'the elephants'], '', ['', '', '', '0:03', '1', '', '']),
+                row('ytclip', 'Part 2 - The key detail (same video, leave Option 1 empty).', [], '', ['0:06', '0:15', '', '', '', '', 'strict | notes: Listen for the word he repeats.']),
+                row('yt_predict', 'Before you hear it: what do you think is cool about elephants?', ['their long trunks'], '', ['', '', '0:07', '', '', '', '']),
+                row('yt_dictation', 'Write the phrase you hear.', ['really, really, really long trunks'], '', ['', '', '', '0:08', '2', '', ''])
             ];
             const help = [
                 ['How to fill in the Questions sheet'],
@@ -3083,13 +3190,24 @@ window.adminAddQuestionBlock = function(type) {
                 ['match / link (pairs)                      Question = instruction. Each Option = one pair written as: left | right'],
                 ['essay (written paragraph, teacher marks)  Question = the task. Option 1 = model answer (optional). Correct = points | minimum words, e.g. 10 | 50'],
                 ['structure (timed speaking drill)          Question = the spoken question (the student hears it first). Option 1 = target structure with [slots], e.g. Usually I [Present Simple], because... Option 2 = model sentence (optional). Option 3 = cue text (optional). Option 4 = tense tag (optional). Correct = Lock-In | Speak seconds, e.g. 10 | 20. Add | teacher so only you reveal it live, and | text to show the question text straight away.'],
+                ['ytclip (YouTube listening, one PART of a video)  Question = what to do in this part. Option 1 = YouTube link or video ID (leave EMPTY to reuse the video of the previous ytclip row). Start / End = the part, e.g. 0:40 and 1:20 (or write 0:40-1:20 in Start). Settings (optional, separate with |): manual | loop | loop 3 | max 3 | strict | lock | lockend | hidekey | notes: text | notesafter: text. Leave Settings empty to reuse the previous clip\'s settings.'],
+                ['yt_mcq / yt_short / yt_dictation / yt_predict  Put these rows DIRECTLY UNDER their ytclip row - as many as you like. yt_mcq: Options + Correct like mcq. yt_short: each Option = an accepted answer. yt_dictation: Option 1 = the exact sentence (partial credit, missed words shown). yt_predict: Option 1 = what the speaker really says (optional, ungraded). Optional columns: Pause = the video stops here once to ask the question (inside the part), Hint = "Jump to hint" timestamp, Points (default 1), Explanation.'],
+                ['TIP for times: type them as minutes:seconds (0:40). Excel may turn them into clock times - the importer converts them back. For several parts of one video, write one ytclip row per part, each followed by its own question rows.'],
                 ['passage (reading text) + passage_q        Question of the passage row = the text. Put passage_q rows directly under it (filled like mcq).'],
                 [''],
-                ['Scoring: 1 point per mcq / tf / multi / short / passage_q, 1 per sentence in fill / mistake / build / dictation, 1 per correct pair or item, essay = points you set. structure (speaking) is not scored.']
+                ['Scoring: 1 point per mcq / tf / multi / short / passage_q, 1 per sentence in fill / mistake / build / dictation, 1 per correct pair or item, essay = points you set. structure (speaking) is not scored. yt_ rows: 1 point each (or your Points value); yt_predict is not scored.']
             ];
             const wb = XLSX.utils.book_new();
             const ws = XLSX.utils.aoa_to_sheet(questions);
-            ws['!cols'] = [{ wch: 11 }, { wch: 46 }, ...Array(8).fill({ wch: 18 }), { wch: 10 }];
+            ws['!cols'] = [{ wch: 11 }, { wch: 46 }, ...Array(8).fill({ wch: 18 }), { wch: 10 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 7 }, { wch: 30 }, { wch: 34 }];
+            // Start / End / Pause / Hint columns are text-formatted so Excel keeps "1:05" as typed
+            const TXT = [11, 12, 13, 14];
+            for (let rr = 1; rr < 200; rr++) TXT.forEach(cc => {
+                const addr = XLSX.utils.encode_cell({ r: rr, c: cc });
+                if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+                ws[addr].z = '@';
+            });
+            ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: 199, c: 17 } });
             XLSX.utils.book_append_sheet(wb, ws, 'Questions');
             const wsHelp = XLSX.utils.aoa_to_sheet(help);
             wsHelp['!cols'] = [{ wch: 130 }];
@@ -6891,6 +7009,8 @@ QX.ytclip = {
             <div class="mt-4 flex items-center justify-between"><b class="text-sm text-gray-800">Questions about the clip</b>
                 <span class="flex gap-1.5 flex-wrap"><button type="button" data-ytx="additem" data-t="mcq" class="add-q-btn">+ Multiple choice</button><button type="button" data-ytx="additem" data-t="short" class="add-q-btn">+ Short / dictation</button><button type="button" data-ytx="additem" data-t="prediction" class="add-q-btn">+ Prediction</button></span></div>
             <div class="yt-items space-y-0"></div>
+            <div class="mt-3 pt-3 border-t border-dashed border-gray-300"><button type="button" data-ytx="nextpart" class="add-q-btn">+ Add the next part of this video</button>
+                <span class="text-xs text-gray-500 ml-2">Creates a new clip block with the same video and settings, starting where this part ends.</span></div>
         </div>`,
     collect(b, n) {
         const g = c => b.querySelector(c), L = 'Question ' + n + ': ';
@@ -7114,6 +7234,15 @@ QX.ytclip = {
         const t = e.target.closest('[data-ytx]'); if (!t) return; const b = blk(t); if (!b) return; const a = t.dataset.ytx;
         if (a === 'additem') { const l = b.querySelector('.yt-items'); l.insertAdjacentHTML('beforeend', ytItemHtml()); const el = l.lastElementChild; el.dataset.type = t.dataset.t; el.querySelector('.yi-type').value = t.dataset.t; }
         else if (a === 'delitem') t.closest('.ytx-item').remove();
+        else if (a === 'nextpart') {
+            const g = c => b.querySelector(c), list = b.parentElement, en = ytParse(g('.yt-end').value), st = ytParse(g('.yt-start').value);
+            window.adminAddQuestionBlock('ytclip'); const nb = list.lastElementChild;
+            QX.ytclip.fill(nb, { text: '', videoId: ytVid(g('.yt-url').value), startSeconds: Number.isNaN(en) || en == null ? 0 : en, endSeconds: null,
+                repeatMode: g('.yt-mode').value, repeatCount: parseInt(g('.yt-count').value, 10) || 3, maxPlays: parseInt(g('.yt-max').value, 10) || 0, unlockOn: g('.yt-unlock').value,
+                strictClipLock: g('.yt-strict').checked, lockQuestionsUntilPlayed: g('.yt-lock').checked, showKey: g('.yt-key').checked, notes: '', notesVisible: 'hidden', items: [] });
+            nb.querySelector('.yt-end').value = ''; b.after(nb);
+            nb.scrollIntoView({ behavior: 'smooth', block: 'center' }); const ti = nb.querySelector('.q-text-input'); if (ti) ti.focus({ preventScroll: true });
+        }
         else if (a === 'load') {
             const id = ytVid(b.querySelector('.yt-url').value); if (!id) return say(b, 'Paste a valid YouTube link or video ID first.', true);
             say(b, ''); const st = ytParse(b.querySelector('.yt-start').value); prev(b).load({ videoId: id, startSeconds: Number.isNaN(st) || st == null ? 0 : st });
