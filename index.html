@@ -604,6 +604,7 @@
                                 <button type="button" onclick="window.adminAddQuestionBlock('dragfill')" class="add-q-btn">+ Fill the gaps (drag &amp; drop)</button>
                                 <button type="button" onclick="window.adminAddQuestionBlock('essay')" class="add-q-btn">+ Written answer (you correct)</button>
                                 <button type="button" onclick="window.adminAddQuestionBlock('structure')" class="add-q-btn">+ Timed structure (speaking)</button>
+                                <button type="button" onclick="window.adminAddQuestionBlock('ytclip')" class="add-q-btn">+ YouTube clip (listening)</button>
                             </div>
                             <p class="text-xs text-gray-500 mt-2">Scoring: 1 point per multiple-choice or true/false question (and per question inside a passage), 1 point per correct pair in matching/linking, and 1 point for a fully correct reordering. New types: 1 point per blank (fill in the blanks), per sentence (sentence building, find the mistake, dictation), per item (sorting), and 1 point per question for short answer and multiple answers (all correct options must be selected). Fill the gaps (drag &amp; drop) gives 1 point per gap. Written answers are not marked automatically: you correct them and they are not counted in the automatic score.</p>
                         </div>
@@ -6585,6 +6586,551 @@ window.srNext = qi => {
     const sb = document.querySelector('#active-exercise-view button[onclick*="submit"], #submit-exercise-btn'); if (sb) sb.scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 window.srSound = () => { SR.sound = !SR.sound; try { localStorage.setItem('sr_sound', SR.sound ? '1' : '0'); } catch (e) { } document.querySelectorAll('[id^="sr-snd-"]').forEach(b => { b.innerHTML = SR.sound ? '&#128276;' : '&#128277;'; }); if (SR.sound) SR.goChime(); };
+
+// ============================================================================
+// YOUTUBE CLIP COMPREHENSION  (QX.ytclip)
+// One question = one video clip + a set of sub-questions (multiple choice,
+// short answer / dictation, prediction), with repetition modes, clip lock,
+// listen limits, A-B practice loop, pause-at-timestamp checkpoints and hints.
+// Uses the free YouTube IFrame Player API (no key).
+// ============================================================================
+Q_TYPE_LABELS.ytclip = 'YouTube clip (listening)';
+
+(function () {
+    const css = document.createElement('style');
+    css.textContent = `
+    .ytx-stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+    .ytx-stage .yt-mount,.ytx-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+    .ytx-ov{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:rgba(10,12,20,.8);color:#fff;text-align:center;padding:16px}
+    .ytx-ov[hidden]{display:none}
+    .ytx-ov a{color:#c7d2fe;font-weight:600;text-decoration:underline}
+    .ytx-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;border:1px solid #d1d5db;background:#fff;font-weight:600;font-size:13.5px;line-height:1.2;cursor:pointer}
+    .ytx-btn:hover:not(:disabled){border-color:#4f46e5}
+    .ytx-btn:disabled{opacity:.45;cursor:not-allowed}
+    .ytx-btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+    .ytx-btn.on{background:#eef2ff;border-color:#4f46e5;color:#4f46e5}
+    .ytx-btn.sm{padding:4px 9px;font-size:12.5px}
+    .ytx-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;background:#eef2ff;color:#4338ca;font-size:12px;font-weight:600}
+    .ytx-pill.warn{background:#fef3c7;color:#92400e}.ytx-pill.ok{background:#dcfce7;color:#166534}
+    .ytx-sw{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13.5px;cursor:pointer;user-select:none}
+    .ytx-sw input{position:absolute;opacity:0;width:0;height:0}
+    .ytx-sw i{width:32px;height:19px;background:#d1d5db;border-radius:99px;position:relative;transition:.15s}
+    .ytx-sw i::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:.15s}
+    .ytx-sw input:checked + i{background:#4f46e5}.ytx-sw input:checked + i::after{left:15px}
+    .ytx-track{position:relative;height:30px;margin-top:10px;cursor:pointer}
+    .ytx-track .rail{position:absolute;left:0;right:0;top:12px;height:6px;border-radius:6px;background:#e5e7eb}
+    .ytx-track .ab{position:absolute;top:12px;height:6px;background:rgba(79,70,229,.35);border-radius:6px}
+    .ytx-track .head{position:absolute;top:7px;width:4px;height:16px;border-radius:3px;background:#4f46e5;transform:translateX(-2px)}
+    .ytx-track .mk{position:absolute;top:0;font-size:11px;font-weight:800;color:#4f46e5;transform:translateX(-50%)}
+    .ytx-track .tm{position:absolute;left:0;right:0;top:20px;display:flex;justify-content:space-between;font-size:11px;color:#6b7280}
+    .ytx-status{min-height:20px;margin-top:6px;font-size:13px;color:#6b7280}.ytx-status.alert{color:#b45309;font-weight:600}
+    .ytx-item{border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;margin-top:10px;background:#fff;transition:opacity .2s}
+    .ytx-item.locked{opacity:.4}.ytx-item.glow{outline:3px solid #4f46e5;outline-offset:2px}
+    .ytx-opt{display:flex;gap:8px;align-items:center;padding:7px 10px;border:1px solid #e5e7eb;border-radius:10px;margin-top:6px;cursor:pointer}
+    .ytx-opt:hover{border-color:#4f46e5}.ytx-opt.sel{background:#eef2ff;border-color:#4f46e5}
+    .ytx-opt.right{background:#dcfce7;border-color:#16a34a}.ytx-opt.wrong{background:#fee2e2;border-color:#dc2626}
+    .ytx-fb{margin-top:6px;font-size:13.5px}.ytx-fb.good{color:#16a34a}.ytx-fb.bad{color:#dc2626}
+    .ytx-miss{background:#fee2e2;color:#991b1b;border-radius:4px;padding:0 3px;text-decoration:underline wavy}.ytx-hit{color:#16a34a}
+    .ytx-banner{padding:8px 12px;border-radius:10px;background:#eef2ff;color:#4338ca;font-weight:600;font-size:13.5px;margin-top:10px}
+    .ytx-item [data-only]{display:none}
+    .ytx-item[data-type=mcq] [data-only~=mcq],.ytx-item[data-type=short] [data-only~=short],.ytx-item[data-type=prediction] [data-only~=prediction]{display:block}
+    .ytx-stage-b{max-width:560px}
+    `;
+    document.head.appendChild(css);
+})();
+
+// ---------- helpers ----------
+const ytFmt = sec => { sec = Math.max(0, Math.floor(sec || 0)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+const ytParse = str => { str = String(str == null ? '' : str).trim(); if (!str) return null; const p = str.split(':'); if (p.length > 3 || p.some(x => !/^\d+(\.\d+)?$/.test(x.trim()))) return NaN; return p.reduce((a, x) => a * 60 + parseFloat(x), 0); };
+const ytVid = s => { s = String(s || '').trim(); if (/^[\w-]{11}$/.test(s)) return s; const m = s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : ''; };
+const ytClamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const ytLink = (id, t) => 'https://www.youtube.com/watch?v=' + encodeURIComponent(id) + (t ? '&t=' + Math.floor(t) + 's' : '');
+const ytH = s => escapeHtml(String(s == null ? '' : s));
+
+function ytCfg(q) {
+    const c = Object.assign({ videoId: '', startSeconds: 0, endSeconds: null, repeatMode: 'manual_replay', repeatCount: 2, strictClipLock: false, maxPlays: 0, lockQuestionsUntilPlayed: false, unlockOn: 'played', notes: '', notesVisible: 'hidden', showKey: true, items: [] }, q || {});
+    c.startSeconds = Number(c.startSeconds) || 0;
+    c.endSeconds = c.endSeconds == null || c.endSeconds === '' ? null : Number(c.endSeconds);
+    c.repeatCount = ytClamp(parseInt(c.repeatCount, 10) || 2, 1, 20);
+    c.maxPlays = Math.max(0, parseInt(c.maxPlays, 10) || 0);
+    c.questions = (c.items || []).map((it, i) => Object.assign({}, it, { id: String(i) }));   // the player reads checkpoints from here
+    return c;
+}
+
+// ---------- YouTube IFrame API loader ----------
+const YTAPI = (() => {
+    let promise = null;
+    function load() {
+        if (promise) return promise;
+        promise = new Promise((resolve, reject) => {
+            if (window.YT && window.YT.Player) return resolve();
+            const previous = window.onYouTubeIframeAPIReady;
+            window.onYouTubeIframeAPIReady = function () { try { if (typeof previous === 'function') previous(); } catch (e) { console.error(e); } resolve(); };
+            const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+            s.onerror = () => { promise = null; reject(new Error('Could not load the YouTube player (offline or blocked).')); };
+            document.head.appendChild(s);
+        });
+        return promise;
+    }
+    return { load };
+})();
+window.onYouTubeIframeAPIReady = window.onYouTubeIframeAPIReady || function () { };
+
+// ---------- the clip player: every playback rule lives here ----------
+class YtClip {
+    constructor(host, hooks, opts) { this.host = host; this.hooks = hooks || {}; this.preview = !!(opts && opts.preview); this.player = null; this.timer = null; this.token = 0; this.cfg = null; this.state = -1; this.resetState(); }
+    resetState() {
+        const c = this.cfg;
+        this.st = { listens: 0, replays: 0, hints: 0, passActive: false, wasInClip: false, loopsDone: 0, loopEnabled: !!c && c.repeatMode === 'auto_loop_ab', playedOnce: false, completedOnce: false, sequenceDone: false, overlay: null, ab: { a: null, b: null }, triggered: new Set(), ready: false, error: null, rate: 1, muted: false };
+    }
+    get S() { return window.YT.PlayerState; }
+    get playing() { return this.state === this.S.PLAYING; }
+    get outOfListens() { const c = this.cfg; return !!c && c.maxPlays > 0 && this.st.listens >= c.maxPlays && !this.st.passActive; }
+    getTime() { try { return this.player && this.player.getCurrentTime ? this.player.getCurrentTime() : 0; } catch (e) { return 0; } }
+    async load(raw) {
+        this.destroy(true); const token = ++this.token;      // destroy() also bumps the token, so take ours after it
+        this.cfg = ytCfg(raw); if (this.preview) { this.cfg.strictClipLock = false; this.cfg.maxPlays = 0; }
+        this.resetState(); this.host.innerHTML = '';
+        if (!this.cfg.videoId) { this.fail(0, 'No video set.'); return; }
+        const mount = document.createElement('div'); mount.className = 'yt-mount'; this.host.appendChild(mount);
+        try { await YTAPI.load(); } catch (e) { if (token === this.token) this.fail(-1, e.message); return; }
+        if (token !== this.token) return;
+        const c = this.cfg, strict = c.strictClipLock && !this.preview;
+        const vars = { start: Math.floor(c.startSeconds), rel: 0, modestbranding: 1, playsinline: 1, controls: strict ? 0 : 1, disablekb: strict ? 1 : 0 };
+        if (/^https?:$/.test(location.protocol)) vars.origin = location.origin;
+        this.player = new YT.Player(mount, { videoId: c.videoId, width: '100%', height: '100%', playerVars: vars, events: {
+            onReady: e => token === this.token && this.onReady(e),
+            onStateChange: e => token === this.token && this.onState(e),
+            onError: e => token === this.token && this.fail(e.data)
+        } });
+    }
+    destroy(keepHost) {
+        this.clearTimer(); this.token++;
+        if (this.player && this.player.destroy) { try { this.player.destroy(); } catch (e) { } }
+        this.player = null; this.state = -1;
+        if (!keepHost && this.host) this.host.innerHTML = '';
+    }
+    resetAttempt() { this.clearTimer(); this.resetState(); if (this.player && this.player.seekTo) { this.player.seekTo(this.cfg.startSeconds, true); this.player.pauseVideo(); this.st.ready = true; } this.emit(); }
+    clearTimer() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
+    startTimer() { this.clearTimer(); this.timer = setInterval(() => this.tick(), 250); }
+    onReady() {
+        const c = this.cfg, p = this.player; this.st.ready = true;
+        const dur = p.getDuration ? p.getDuration() : 0;
+        if (c.endSeconds == null || (dur && c.endSeconds > dur)) c.endSeconds = dur || c.endSeconds;
+        if (!this.preview && !(c.endSeconds > c.startSeconds)) return this.fail(0, 'Clip boundaries are invalid (end must be after start).');
+        this.emit();
+    }
+    onState(e) {
+        this.clearTimer();
+        const S = this.S, st = this.st, c = this.cfg; this.state = e.data;
+        if (this.preview) { if (e.data === S.PLAYING) this.startTimer(); this.hooks.onTime && this.hooks.onTime(this.getTime()); return this.emit(); }
+        if (e.data === S.PLAYING) {
+            st.overlay = null; st.playedOnce = true;
+            if (st.sequenceDone) { st.sequenceDone = false; st.loopsDone = 0; }
+            const t = this.getTime(), inside = t >= c.startSeconds - 0.6 && t < c.endSeconds;
+            if (inside && !st.passActive && !this.beginPass()) { this.player.pauseVideo(); st.overlay = 'nolistens'; this.hooks.onMessage && this.hooks.onMessage('No listens left for this attempt.', true); return this.emit(); }
+            this.syncRate(); this.tick();
+            if (this.state === S.PLAYING) this.startTimer();
+        } else if (e.data === S.ENDED) { if (st.wasInClip || st.passActive) this.handleEnd(); }
+        this.emit();
+    }
+    fail(code, msg) {
+        this.clearTimer(); const c = this.cfg || {};
+        const map = { 2: 'This video ID is not valid.', 5: 'The video player hit an error.', 100: 'This video was not found (it may be private or removed).', 101: 'The owner of this video does not allow it to be played inside other sites.', 150: 'The owner of this video does not allow it to be played inside other sites.' };
+        this.st.error = { code, message: msg || map[code] || 'Unknown player error (code ' + code + ').', link: c.videoId ? ytLink(c.videoId, c.startSeconds) : null };
+        this.hooks.onMessage && this.hooks.onMessage(this.st.error.message, true); this.emit();
+    }
+    beginPass() { const c = this.cfg, st = this.st; if (c.maxPlays > 0 && st.listens >= c.maxPlays) return false; st.listens++; st.passActive = true; return true; }
+    tick() {
+        if (this.hooks.alive && !this.hooks.alive()) { this.destroy(); return; }      // question left the page -> stop everything
+        const p = this.player, c = this.cfg, st = this.st; if (!p || !p.getCurrentTime) return;
+        if (this.hooks.frozen && this.hooks.frozen() && this.playing) { p.pauseVideo(); return; }   // exercise already submitted
+        const t = p.getCurrentTime(); this.hooks.onTime && this.hooks.onTime(t);
+        if (this.preview) return;
+        const start = c.startSeconds, end = c.endSeconds, strict = c.strictClipLock;
+        if (st.ab.b != null && t >= st.ab.b - 0.05 && t < end + 1) { this.seek(st.ab.a != null ? st.ab.a : start); return; }
+        if (t >= end - 0.05) {
+            if (st.wasInClip && t - end < 1.5) { this.handleEnd(); return; }
+            if (strict) { this.seek(start); return; }
+            st.wasInClip = false;
+        } else if (t < start - 0.6) { if (strict) { this.seek(start); return; } st.wasInClip = false; }
+        else st.wasInClip = true;
+        for (const q of c.questions) {
+            if (q.pauseAtSeconds == null || st.triggered.has(q.id)) continue;
+            if (t >= q.pauseAtSeconds && t < q.pauseAtSeconds + 1.5) { st.triggered.add(q.id); p.pauseVideo(); this.hooks.onCheckpoint && this.hooks.onCheckpoint(q); break; }
+        }
+    }
+    handleEnd() {
+        const c = this.cfg, st = this.st, p = this.player;
+        st.passActive = false; st.wasInClip = false; st.completedOnce = true; st.loopsDone++;
+        const noMore = c.maxPlays > 0 && st.listens >= c.maxPlays;
+        const nTimes = c.repeatMode === 'loop_n_times' && st.loopsDone < c.repeatCount;
+        if (!noMore && (st.loopEnabled || nTimes)) {
+            this.seek(c.startSeconds); if (this.state !== this.S.PLAYING) p.playVideo();
+            if (!this.beginPass()) { p.pauseVideo(); st.overlay = 'nolistens'; }
+        } else {
+            this.clearTimer(); p.seekTo(c.startSeconds, true); p.pauseVideo();
+            st.sequenceDone = c.repeatMode === 'loop_n_times' && !st.loopEnabled && st.loopsDone >= c.repeatCount;
+            st.overlay = noMore ? 'nolistens' : st.sequenceDone ? 'complete' : 'replay';
+        }
+        this.emit();
+    }
+    seek(t) { if (this.player) this.player.seekTo(t, true); }
+    play() { this.player && this.player.playVideo(); }
+    pause() { this.player && this.player.pauseVideo && this.player.pauseVideo(); }
+    toggle() { this.playing ? this.pause() : this.play(); }
+    replay() { const c = this.cfg, st = this.st; if (!this.player || this.outOfListens) return; st.replays++; st.loopsDone = 0; st.sequenceDone = false; st.passActive = false; st.overlay = null; this.seek(c.startSeconds); this.play(); this.emit(); }
+    nudge(sec) { const c = this.cfg; this.seek(Math.max(c.strictClipLock ? c.startSeconds : 0, this.getTime() - (sec || 3))); this.play(); }
+    toggleLoop(on) { this.st.loopEnabled = on === undefined ? !this.st.loopEnabled : !!on; this.emit(); }
+    stopLoop() { this.st.loopEnabled = false; this.st.loopsDone = this.cfg.repeatCount; this.emit(); }
+    setRate(r) {
+        this.st.rate = r; if (!this.player) return; this.player.setPlaybackRate(r);
+        setTimeout(() => { const a = this.player && this.player.getPlaybackRate ? this.player.getPlaybackRate() : r; if (Math.abs(a - r) > 0.01) { this.st.rate = a; this.hooks.onMessage && this.hooks.onMessage("YouTube doesn't support " + r + '× for this video — playing at ' + a + '× instead.', true); this.emit(); } }, 200);
+    }
+    syncRate() { try { if (this.player.getPlaybackRate() !== this.st.rate) this.player.setPlaybackRate(this.st.rate); } catch (e) { } }
+    toggleMute() { if (!this.player) return; if (this.player.isMuted()) this.player.unMute(); else this.player.mute(); this.st.muted = this.player.isMuted(); this.emit(); }
+    setA() { const c = this.cfg, st = this.st, t = ytClamp(this.getTime(), c.startSeconds, c.endSeconds - 1); st.ab.a = t; if (st.ab.b != null && st.ab.b <= t + 0.5) st.ab.b = null; this.emit(); }
+    setB() { const c = this.cfg, st = this.st, t = ytClamp(this.getTime(), c.startSeconds + 1, c.endSeconds), a = st.ab.a != null ? st.ab.a : c.startSeconds; if (t <= a + 0.5) { this.hooks.onMessage && this.hooks.onMessage('Point B must come after point A.', true); return; } st.ab.b = t; this.emit(); }
+    resetAB() { this.st.ab = { a: null, b: null }; this.emit(); }
+    backToClip() { this.seek(this.cfg.startSeconds); this.play(); }
+    hint(sec) { const c = this.cfg; this.st.hints++; this.seek(c.strictClipLock ? ytClamp(sec, c.startSeconds, c.endSeconds - 0.5) : sec); this.play(); this.emit(); }
+    snapshot() {
+        const c = this.cfg || {}, st = this.st, t = this.getTime();
+        return Object.assign({ cfg: c }, st, { state: this.state, playing: this.playing, t, listensLeft: c.maxPlays > 0 ? Math.max(0, c.maxPlays - st.listens) : Infinity,
+            outOfListens: this.outOfListens || st.overlay === 'nolistens', outsideClip: !!c.endSeconds && (t < c.startSeconds - 0.6 || t > c.endSeconds + 0.6) });
+    }
+    emit() { this.hooks.onUpdate && this.hooks.onUpdate(this.snapshot()); }
+}
+
+// ---------- grading of one sub-question ----------
+const ytNorm = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
+const ytTokens = s => ytNorm(s).split(' ').filter(Boolean);
+function ytLcs(ref, got) {
+    const n = ref.length, m = got.length, d = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) d[i][j] = ref[i] === got[j] ? d[i + 1][j + 1] + 1 : Math.max(d[i + 1][j], d[i][j + 1]);
+    const hit = new Array(n).fill(false); let i = 0, j = 0;
+    while (i < n && j < m) { if (ref[i] === got[j]) { hit[i] = true; i++; j++; } else if (d[i + 1][j] >= d[i][j + 1]) i++; else j++; }
+    return hit;
+}
+function ytGrade(it, ans) {
+    const pts = Number(it.points) || 1;
+    if (it.type === 'prediction') return { graded: false, got: 0, max: 0, state: 'info' };
+    if (it.type === 'mcq') { const ok = ans != null && ans !== '' && Number(ans) === Number(it.answer); return { graded: true, got: ok ? pts : 0, max: pts, state: ok ? 'good' : 'bad' }; }
+    const accepted = [].concat(it.answers || []).map(String).filter(Boolean), given = ytNorm(ans);
+    if (given && accepted.some(a => ytNorm(a) === given)) return { graded: true, got: pts, max: pts, state: 'good' };
+    if (it.dictation && accepted.length) {
+        const ref = ytTokens(accepted[0]), hit = ytLcs(ref, ytTokens(ans)), ratio = ref.length ? hit.filter(Boolean).length / ref.length : 0;
+        return { graded: true, got: Math.round(pts * ratio * 100) / 100, max: pts, state: ratio === 1 ? 'good' : ratio > 0 ? 'part' : 'bad', diff: { ref, hit } };
+    }
+    return { graded: true, got: 0, max: pts, state: 'bad' };
+}
+
+// ===================== THE QUESTION TYPE =====================
+const YTX = { prev: new WeakMap() };    // builder preview players, keyed by question block
+
+function ytItemHtml() {
+    return `<div class="ytx-item" data-type="mcq">
+        <div class="flex items-center gap-2 mb-2">
+            <select class="yi-type ${qxIn}"><option value="mcq">Multiple choice</option><option value="short">Short answer / dictation</option><option value="prediction">Prediction (ungraded)</option></select>
+            <button type="button" data-ytx="delitem" class="ml-auto text-red-400 hover:text-red-600 font-bold text-lg leading-none px-1" title="Remove">&times;</button>
+        </div>
+        <input type="text" class="yi-prompt w-full mb-2 ${qxIn}" placeholder="Question">
+        <div data-only="mcq"><textarea class="yi-options w-full mb-2 ${qxIn}" rows="3" placeholder="Options, one per line"></textarea>
+            <label class="text-sm text-gray-700">Correct option number <input type="number" min="1" value="1" class="yi-correct w-20 ${qxIn}"></label></div>
+        <div data-only="short"><textarea class="yi-answers w-full mb-2 ${qxIn}" rows="2" placeholder="Accepted answers, one per line (the first is the model answer)"></textarea>
+            <label class="text-sm text-gray-700 flex items-center gap-2"><input type="checkbox" class="yi-dict"> Dictation (partial credit, missed words are shown)</label></div>
+        <div data-only="prediction"><input type="text" class="yi-model w-full ${qxIn}" placeholder="What the speaker actually says (shown after submit, optional)"></div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2 text-sm text-gray-700">
+            <label class="flex flex-col gap-1">Pause video at (MM:SS)<input type="text" class="yi-pause ${qxIn}" placeholder="optional"></label>
+            <label class="flex flex-col gap-1">Hint timestamp (MM:SS)<input type="text" class="yi-hint ${qxIn}" placeholder="optional"></label>
+            <label class="flex flex-col gap-1" data-only="mcq short">Points<input type="number" min="0" step="0.5" value="1" class="yi-pts ${qxIn}"></label>
+        </div>
+        <input type="text" class="yi-expl w-full mt-2 ${qxIn}" placeholder="Explanation shown after submit (optional)">
+    </div>`;
+}
+function ytFillItem(el, it) {
+    const set = (c, v) => { const n = el.querySelector(c); if (n) { if (n.type === 'checkbox') n.checked = !!v; else n.value = v == null ? '' : v; } };
+    el.dataset.type = it.type || 'mcq'; set('.yi-type', it.type || 'mcq'); set('.yi-prompt', it.prompt);
+    set('.yi-options', (it.options || []).join('\n')); set('.yi-correct', (Number(it.answer) || 0) + 1);
+    set('.yi-answers', (it.answers || []).join('\n')); set('.yi-dict', it.dictation); set('.yi-model', it.type === 'prediction' ? it.model : '');
+    set('.yi-pause', it.pauseAtSeconds != null ? ytFmt(it.pauseAtSeconds) : ''); set('.yi-hint', it.hintSeconds != null ? ytFmt(it.hintSeconds) : '');
+    set('.yi-pts', it.points != null ? it.points : 1); set('.yi-expl', it.explanation);
+}
+
+QX.ytclip = {
+    builder: () => qxInstr('Instruction (e.g. Watch the clip, then answer the questions)') +
+        qxHint('Paste a YouTube link, load the preview, then pause where you want the clip to start or end and press <b>Set Start / End from Current Time</b>. Add the questions students must answer about the clip.') +
+        `<div class="ytx-b">
+            <div class="flex gap-2 mb-2"><input type="text" class="yt-url flex-1 min-w-0 ${qxIn}" placeholder="YouTube link or 11-character video ID"><button type="button" data-ytx="load" class="add-q-btn">Load preview</button></div>
+            <p class="yt-vidhint text-xs text-gray-500 mb-2"></p>
+            <div class="ytx-stage ytx-stage-b"><div class="yt-prev"></div></div>
+            <div class="ytx-status yt-bstatus"></div>
+            <div class="flex flex-wrap items-center gap-2 mt-1">
+                <button type="button" data-ytx="pp" class="ytx-btn sm">&#9654; / &#10074;&#10074;</button>
+                <span class="ytx-pill yt-now">Current time: 0:00</span>
+                <button type="button" data-ytx="setstart" class="ytx-btn sm">Set Start from Current Time</button>
+                <button type="button" data-ytx="setend" class="ytx-btn sm">Set End from Current Time</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3 text-sm text-gray-700">
+                <label class="flex flex-col gap-1">Start (MM:SS)<input type="text" class="yt-start ${qxIn}" placeholder="0:00"></label>
+                <label class="flex flex-col gap-1">End (MM:SS)<input type="text" class="yt-end ${qxIn}" placeholder="0:30"></label>
+                <label class="flex flex-col gap-1">Repetition<select class="yt-mode ${qxIn}"><option value="manual_replay">Manual replay (pause at end)</option><option value="auto_loop_ab">Auto-loop until stopped</option><option value="loop_n_times">Loop N times, then stop</option></select></label>
+                <label class="flex flex-col gap-1 yt-countwrap" style="display:none">Repeat count (N)<input type="number" min="2" max="20" value="3" class="yt-count ${qxIn}"></label>
+                <label class="flex flex-col gap-1">Max listens (0 = unlimited)<input type="number" min="0" max="99" value="0" class="yt-max ${qxIn}"></label>
+                <label class="flex flex-col gap-1">Questions unlock when<select class="yt-unlock ${qxIn}"><option value="played">clip is played once</option><option value="finished">clip is finished once</option></select></label>
+            </div>
+            <div class="flex flex-col gap-1.5 mt-3 text-sm text-gray-700">
+                <label class="flex items-center gap-2"><input type="checkbox" class="yt-strict"> Strict clip lock (snap back if the student scrubs outside the clip)</label>
+                <label class="flex items-center gap-2"><input type="checkbox" class="yt-lock"> Lock the questions until the clip has been played</label>
+                <label class="flex items-center gap-2"><input type="checkbox" class="yt-key" checked> Show the correct answers in the review</label>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3 text-sm text-gray-700">
+                <label class="flex flex-col gap-1 sm:col-span-2">Teacher notes / transcript clue (optional)<textarea class="yt-notes ${qxIn}" rows="2"></textarea></label>
+                <label class="flex flex-col gap-1">Notes visible<select class="yt-notesvis ${qxIn}"><option value="hidden">Never</option><option value="always">Always (collapsible)</option><option value="afterSubmit">After submit</option></select></label>
+            </div>
+            <div class="mt-4 flex items-center justify-between"><b class="text-sm text-gray-800">Questions about the clip</b>
+                <span class="flex gap-1.5 flex-wrap"><button type="button" data-ytx="additem" data-t="mcq" class="add-q-btn">+ Multiple choice</button><button type="button" data-ytx="additem" data-t="short" class="add-q-btn">+ Short / dictation</button><button type="button" data-ytx="additem" data-t="prediction" class="add-q-btn">+ Prediction</button></span></div>
+            <div class="yt-items space-y-0"></div>
+        </div>`,
+    collect(b, n) {
+        const g = c => b.querySelector(c), L = 'Question ' + n + ': ';
+        const text = g('.q-text-input').value.trim() || 'Watch the clip and answer the questions.';
+        const videoId = ytVid(g('.yt-url').value); if (!videoId) return { error: L + 'add a valid YouTube link or video ID.' };
+        const st = ytParse(g('.yt-start').value), en = ytParse(g('.yt-end').value);
+        if (Number.isNaN(st) || Number.isNaN(en)) return { error: L + 'Start and End must look like 1:05 (MM:SS).' };
+        const startSeconds = st || 0, endSeconds = en == null ? null : en;
+        if (endSeconds != null && endSeconds <= startSeconds) return { error: L + 'End must be after Start.' };
+        const lines = s => String(s).split('\n').map(x => x.trim()).filter(Boolean);
+        const items = [];
+        for (const [i, el] of [...b.querySelectorAll('.ytx-item')].entries()) {
+            const f = c => el.querySelector(c), type = f('.yi-type').value, N = L + 'item ' + (i + 1) + ' ';
+            const it = { type, prompt: f('.yi-prompt').value.trim(), points: parseFloat(f('.yi-pts').value) || 1, explanation: f('.yi-expl').value.trim() };
+            if (!it.prompt) return { error: N + 'has no question text.' };
+            const pa = ytParse(f('.yi-pause').value), hi = ytParse(f('.yi-hint').value);
+            if (Number.isNaN(pa) || Number.isNaN(hi)) return { error: N + 'pause/hint time must look like 0:12.' };
+            if (pa != null) { if (pa < startSeconds || (endSeconds != null && pa > endSeconds)) return { error: N + 'pause time must be inside the clip.' }; it.pauseAtSeconds = pa; }
+            if (hi != null) it.hintSeconds = hi;
+            if (type === 'mcq') { it.options = lines(f('.yi-options').value); it.answer = (parseInt(f('.yi-correct').value, 10) || 1) - 1; if (it.options.length < 2 || it.answer >= it.options.length || it.answer < 0) return { error: N + 'needs at least 2 options and a valid correct number.' }; }
+            else if (type === 'short') { it.answers = lines(f('.yi-answers').value); it.dictation = f('.yi-dict').checked; if (!it.answers.length) return { error: N + 'needs at least one accepted answer.' }; }
+            else { it.model = f('.yi-model').value.trim(); delete it.points; }
+            items.push(it);
+        }
+        if (!items.length) return { error: L + 'add at least one question about the clip.' };
+        return { data: { type: 'ytclip', text, videoId, startSeconds, endSeconds, repeatMode: g('.yt-mode').value, repeatCount: parseInt(g('.yt-count').value, 10) || 2,
+            strictClipLock: g('.yt-strict').checked, maxPlays: parseInt(g('.yt-max').value, 10) || 0, lockQuestionsUntilPlayed: g('.yt-lock').checked, unlockOn: g('.yt-unlock').value,
+            showKey: g('.yt-key').checked, notes: g('.yt-notes').value.trim(), notesVisible: g('.yt-notesvis').value, items } };
+    },
+    fill(b, q) {
+        const g = c => b.querySelector(c);
+        g('.q-text-input').value = q.text || ''; g('.yt-url').value = q.videoId || ''; g('.yt-vidhint').textContent = q.videoId ? 'Video ID: ' + q.videoId : '';
+        g('.yt-start').value = ytFmt(q.startSeconds || 0); g('.yt-end').value = q.endSeconds != null ? ytFmt(q.endSeconds) : '';
+        g('.yt-mode').value = q.repeatMode || 'manual_replay'; g('.yt-count').value = q.repeatCount || 3; g('.yt-max').value = q.maxPlays || 0; g('.yt-unlock').value = q.unlockOn || 'played';
+        g('.yt-strict').checked = !!q.strictClipLock; g('.yt-lock').checked = !!q.lockQuestionsUntilPlayed; g('.yt-key').checked = q.showKey !== false;
+        g('.yt-notes').value = q.notes || ''; g('.yt-notesvis').value = q.notesVisible || 'hidden';
+        g('.yt-countwrap').style.display = g('.yt-mode').value === 'loop_n_times' ? '' : 'none';
+        const list = g('.yt-items'); list.innerHTML = '';
+        (q.items || []).forEach(it => { list.insertAdjacentHTML('beforeend', ytItemHtml()); ytFillItem(list.lastElementChild, it); });
+    },
+    // ---------- student side ----------
+    init(qi, q) {
+        const old = QXS[qi]; if (old && old.cp) { try { old.cp.destroy(); } catch (e) { } }
+        studentAnswers[qi] = {}; QXS[qi] = { cp: null, unlocked: new Set(), snap: null, rev: false, t0: Date.now() };
+    },
+    render(qi, q) {
+        const body = qxBody(qi); if (!body) return;
+        const S = QXS[qi] = QXS[qi] || {}, c = ytCfg(q); S.c = c; S.root = null;
+        const modes = { manual_replay: 'Manual replay', auto_loop_ab: 'Auto-loop', loop_n_times: 'Loops ' + c.repeatCount + '×' };
+        const rng = ytFmt(c.startSeconds) + '–' + (c.endSeconds != null ? ytFmt(c.endSeconds) : 'end');
+        body.innerHTML = `<div class="ytx" id="ytx-${qi}">
+            <div class="flex flex-wrap gap-1.5 mb-2"><span class="ytx-pill">${ytH(modes[c.repeatMode])}</span>${c.strictClipLock ? '<span class="ytx-pill warn">&#128274; Clip locked</span>' : ''}${c.maxPlays ? `<span class="ytx-pill warn">Max ${c.maxPlays} listens</span>` : ''}<span class="ytx-pill">Clip ${rng}</span></div>
+            <div class="ytx-stage"><div class="ytx-host"></div><div class="ytx-ov" hidden></div></div>
+            <div class="ytx-status" role="status" aria-live="polite"></div>
+            <div class="ytx-track"><div class="rail"></div><div class="ab" hidden></div><div class="head"></div><span class="mk mkA" hidden>A</span><span class="mk mkB" hidden>B</span>
+                <div class="tm"><span>${ytFmt(c.startSeconds)}</span><span class="tnow"></span><span>${c.endSeconds != null ? ytFmt(c.endSeconds) : ''}</span></div></div>
+            <div class="flex flex-wrap items-center gap-2 mt-3">
+                <button type="button" class="ytx-btn pri" data-a="play">&#9654; Play</button>
+                <button type="button" class="ytx-btn" data-a="replay">&#8634; Replay Clip</button>
+                <button type="button" class="ytx-btn" data-a="nudge">&#9194; &minus;3s</button>
+                <label class="ytx-sw"><input type="checkbox" data-a="loop"><i></i>Auto-Loop Clip</label>
+                <button type="button" class="ytx-btn sm" data-a="stoploop" hidden>Next / Stop Loop</button>
+                <select data-a="rate" aria-label="Playback speed" class="${qxIn}"><option value="0.75">0.75&times;</option><option value="0.85">0.85&times;</option><option value="1" selected>1&times;</option><option value="1.15">1.15&times;</option><option value="1.25">1.25&times;</option></select>
+                <button type="button" class="ytx-btn" data-a="mute">&#128266; Mute</button>
+                <button type="button" class="ytx-btn sm" data-a="a" title="Mark the start of a practice loop">Set A</button>
+                <button type="button" class="ytx-btn sm" data-a="b" title="Mark the end of a practice loop">Set B</button>
+                <button type="button" class="ytx-btn sm" data-a="abreset">Reset to Full Clip</button>
+                <button type="button" class="ytx-btn sm" data-a="back" ${c.strictClipLock ? 'hidden' : ''}>&#10550; Back to Clip (${rng})</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-2 ytx-meter"></div>
+            <div class="ytx-notes"></div>
+            <div class="ytx-banner ytx-lockbanner" hidden></div>
+            <div class="ytx-items"></div>
+        </div>`;
+        const root = S.root = body.querySelector('.ytx'), $ = s => root.querySelector(s);
+        // questions
+        const box = $('.ytx-items');
+        box.innerHTML = c.items.map((it, i) => {
+            const chips = [];
+            if (it.pauseAtSeconds != null) chips.push(`<span class="ytx-pill warn">&#9208; pauses at ${ytFmt(it.pauseAtSeconds)}</span>`);
+            if (it.hintSeconds != null) chips.push(`<button type="button" class="ytx-btn sm" data-hint="${it.hintSeconds}">&#128161; Jump to hint (${ytFmt(it.hintSeconds)})</button>`);
+            let inp;
+            if (it.type === 'mcq') inp = (it.options || []).map((o, k) => `<label class="ytx-opt"><input type="radio" name="ytx-${qi}-${i}" value="${k}"> <span>${ytH(o)}</span></label>`).join('');
+            else if (it.type === 'prediction') inp = `<textarea rows="2" class="w-full ${qxIn}" placeholder="Your prediction..."></textarea>`;
+            else inp = `<input type="text" autocomplete="off" autocapitalize="none" spellcheck="false" class="w-full ${qxIn}" placeholder="${it.dictation ? 'Type exactly what you hear...' : 'Your answer...'}">`;
+            return `<div class="ytx-item" data-i="${i}"><div class="flex flex-wrap items-start justify-between gap-2"><p class="font-semibold text-gray-900 mb-1">${i + 1}. ${ytH(it.prompt)}</p><div class="flex gap-1.5 flex-wrap">${chips.join('')}</div></div>${inp}<div class="ytx-fb"></div></div>`;
+        }).join('');
+        box.addEventListener('input', e => { const it = e.target.closest('.ytx-item'); if (!it) return; studentAnswers[qi][it.dataset.i] = e.target.value; it.querySelectorAll('.ytx-opt').forEach(o => o.classList.toggle('sel', o.querySelector('input').checked)); });
+        box.addEventListener('change', e => { const it = e.target.closest('.ytx-item'); if (it && e.target.type === 'radio') { studentAnswers[qi][it.dataset.i] = e.target.value; it.querySelectorAll('.ytx-opt').forEach(o => o.classList.toggle('sel', o.querySelector('input').checked)); } });
+        box.addEventListener('click', e => { const h = e.target.closest('[data-hint]'); if (h && S.cp) S.cp.hint(parseFloat(h.dataset.hint)); });
+        QX.ytclip._notes(qi);
+
+        // player + controls
+        const say = (m, alert) => { const el = $('.ytx-status'); el.textContent = m || ''; el.classList.toggle('alert', !!alert); };
+        S.say = say;
+        const cp = S.cp = new YtClip($('.ytx-host'), {
+            onUpdate: s => QX.ytclip._paint(qi, s), onTime: t => QX.ytclip._time(qi, t), onMessage: say,
+            alive: () => root.isConnected, frozen: () => S.rev,
+            onCheckpoint: it => {
+                S.unlocked.add(it.id); QX.ytclip._lock(qi);
+                const el = root.querySelector(`.ytx-item[data-i="${it.id}"]`); if (!el) return;
+                el.classList.add('glow'); el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                const f = el.querySelector('input[type=text],textarea,input[type=radio]'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 300);
+                say('⏸ Paused at ' + ytFmt(it.pauseAtSeconds) + ' — answer question ' + (Number(it.id) + 1) + ', then press Play to continue.', true);
+                setTimeout(() => el.classList.remove('glow'), 4000);
+            }
+        });
+        root.addEventListener('click', e => {
+            const t = e.target.closest('[data-a]'); if (!t) { if (e.target.closest('[data-act=replay]')) cp.replay(); return; }
+            const a = t.dataset.a;
+            if (a === 'play') cp.toggle(); else if (a === 'replay') cp.replay(); else if (a === 'nudge') cp.nudge(3); else if (a === 'stoploop') cp.stopLoop();
+            else if (a === 'mute') cp.toggleMute(); else if (a === 'a') cp.setA(); else if (a === 'b') cp.setB(); else if (a === 'abreset') cp.resetAB(); else if (a === 'back') cp.backToClip();
+        });
+        root.addEventListener('change', e => { const a = e.target.dataset && e.target.dataset.a; if (a === 'loop') cp.toggleLoop(e.target.checked); else if (a === 'rate') cp.setRate(parseFloat(e.target.value)); });
+        $('.ytx-track').addEventListener('click', e => { const cc = cp.cfg; if (!cc || !cc.endSeconds) return; const r = e.currentTarget.getBoundingClientRect(); cp.seek(cc.startSeconds + ytClamp((e.clientX - r.left) / r.width, 0, 1) * (cc.endSeconds - cc.startSeconds)); });
+        $('.ytx-ov').addEventListener('click', e => { if (e.target.closest('[data-act=replay]')) cp.replay(); });
+        $('[data-a=loop]').checked = c.repeatMode === 'auto_loop_ab';
+        QX.ytclip._lock(qi);
+        cp.load(c);
+    },
+    _unlocked(qi) { const S = QXS[qi], c = S.c; if (!c.lockQuestionsUntilPlayed) return true; if (S.rev) return true; const s = S.snap; if (!s) return false; return c.unlockOn === 'finished' ? s.completedOnce : s.playedOnce; },
+    _lock(qi) {
+        const S = QXS[qi]; if (!S || !S.root) return; const open = QX.ytclip._unlocked(qi), c = S.c;
+        const ban = S.root.querySelector('.ytx-lockbanner'); ban.hidden = open;
+        ban.textContent = c.unlockOn === 'finished' ? '🔒 Listen to the whole clip once to unlock the questions.' : '🔒 Press Play to unlock the questions.';
+        S.root.querySelectorAll('.ytx-item').forEach(el => { const locked = !open && !S.unlocked.has(el.dataset.i); el.classList.toggle('locked', locked); el.inert = locked; });
+    },
+    _notes(qi) {
+        const S = QXS[qi], c = S.c, box = S.root.querySelector('.ytx-notes'); box.innerHTML = '';
+        if (c.notes && (c.notesVisible === 'always' || (c.notesVisible === 'afterSubmit' && S.rev)))
+            box.innerHTML = `<details class="mt-2 border border-dashed border-gray-300 rounded-lg px-3 py-2 text-sm"><summary class="cursor-pointer font-semibold">Teacher notes / transcript clue</summary><p class="mt-1 text-gray-700">${ytH(c.notes)}</p></details>`;
+    },
+    _time(qi, t) {
+        const S = QXS[qi]; if (!S || !S.root || !S.c.endSeconds) return; const c = S.c;
+        S.root.querySelector('.head').style.left = ytClamp((t - c.startSeconds) / (c.endSeconds - c.startSeconds), 0, 1) * 100 + '%';
+        S.root.querySelector('.tnow').textContent = ytFmt(t);
+    },
+    _paint(qi, s) {
+        const S = QXS[qi]; if (!S || !S.root) return; S.snap = s; const root = S.root, c = S.c, $ = x => root.querySelector(x);
+        $('[data-a=play]').innerHTML = s.playing ? '&#10074;&#10074; Pause' : '&#9654; Play';
+        $('[data-a=play]').disabled = !!s.error || (s.outOfListens && !s.playing);
+        $('[data-a=replay]').disabled = !!s.error || s.outOfListens;
+        $('[data-a=nudge]').disabled = !!s.error || (s.outOfListens && !s.playing);
+        $('[data-a=loop]').checked = s.loopEnabled; $('[data-a=loop]').disabled = s.outOfListens;
+        $('[data-a=stoploop]').hidden = !(s.loopEnabled || (c.repeatMode === 'loop_n_times' && s.playing && s.loopsDone < c.repeatCount - 1));
+        $('[data-a=mute]').innerHTML = s.muted ? '&#128263; Unmute' : '&#128266; Mute'; $('[data-a=mute]').classList.toggle('on', s.muted);
+        const sel = $('[data-a=rate]');
+        if (![...sel.options].some(o => parseFloat(o.value) === s.rate)) { sel.querySelectorAll('option[data-extra]').forEach(o => o.remove()); const o = new Option(s.rate + '×', String(s.rate)); o.dataset.extra = '1'; sel.add(o); }
+        sel.value = String(s.rate);
+        $('[data-a=a]').classList.toggle('on', s.ab.a != null); $('[data-a=b]').classList.toggle('on', s.ab.b != null);
+        $('[data-a=abreset]').disabled = s.ab.a == null && s.ab.b == null; $('[data-a=back]').classList.toggle('on', s.outsideClip);
+        const m = ['<span class="ytx-pill">&#127911; Listens: ' + s.listens + (c.maxPlays ? ' / ' + c.maxPlays : '') + '</span>'];
+        if (c.maxPlays) m.push('<span class="ytx-pill ' + (s.listensLeft ? 'warn' : '') + '">' + s.listensLeft + ' left</span>');
+        if (c.repeatMode === 'loop_n_times') m.push('<span class="ytx-pill">Pass ' + Math.min(s.loopsDone + (s.passActive ? 1 : 0), c.repeatCount) + ' of ' + c.repeatCount + '</span>');
+        if (s.ab.b != null) m.push('<span class="ytx-pill">A–B loop ' + ytFmt(s.ab.a != null ? s.ab.a : c.startSeconds) + '–' + ytFmt(s.ab.b) + '</span>');
+        $('.ytx-meter').innerHTML = m.join('');
+        if (c.endSeconds) {
+            const span = c.endSeconds - c.startSeconds, pos = t => ytClamp((t - c.startSeconds) / span, 0, 1) * 100 + '%', A = $('.mkA'), B = $('.mkB'), ab = $('.ab');
+            A.hidden = s.ab.a == null; B.hidden = s.ab.b == null; ab.hidden = s.ab.b == null;
+            if (!A.hidden) A.style.left = pos(s.ab.a); if (!B.hidden) B.style.left = pos(s.ab.b);
+            if (!ab.hidden) { const a = s.ab.a != null ? s.ab.a : c.startSeconds; ab.style.left = pos(a); ab.style.width = 'calc(' + pos(s.ab.b) + ' - ' + pos(a) + ')'; }
+        }
+        const o = $('.ytx-ov');
+        if (s.error) { o.hidden = false; o.innerHTML = `<div class="font-bold text-lg">&#9888;&#65039; Video unavailable</div><div>${ytH(s.error.message)}</div>` + (s.error.link ? `<a href="${ytH(s.error.link)}" target="_blank" rel="noopener">Open on YouTube &#8599;</a>` : ''); }
+        else if (!s.overlay) o.hidden = true;
+        else { o.hidden = false;
+            if (s.overlay === 'replay') o.innerHTML = '<div class="font-bold text-lg">Clip finished</div><button type="button" class="ytx-btn pri" data-act="replay">&#8634; Replay Clip</button>';
+            else if (s.overlay === 'complete') o.innerHTML = '<div><span class="ytx-pill ok" style="font-size:14px">&#10003; Completed — played ' + c.repeatCount + '×</span></div><button type="button" class="ytx-btn" data-act="replay">&#8634; Replay Clip</button>';
+            else o.innerHTML = '<div class="font-bold text-lg">&#128274; No listens left</div><div>You used all ' + c.maxPlays + ' listens. Answer the questions now.</div>'; }
+        QX.ytclip._time(qi, s.t); QX.ytclip._lock(qi);
+    },
+    // a prediction is optional; everything else must be answered before submitting
+    answered(qi, q) { const a = studentAnswers[qi] || {}; return (q.items || []).every((it, i) => it.type === 'prediction' || String(a[i] == null ? '' : a[i]).trim() !== ''); },
+    score(qi, q) { let score = 0, total = 0; (q.items || []).forEach((it, i) => { const g = ytGrade(it, (studentAnswers[qi] || {})[i]); score += g.got; total += g.max; }); return { score: Math.round(score * 100) / 100, total }; },
+    live(qi, q) {
+        const S = QXS[qi]; if (!S) return ''; const a = studentAnswers[qi] || {}, n = (q.items || []).filter((it, i) => String(a[i] == null ? '' : a[i]).trim() !== '').length;
+        return (S.snap ? 'listens ' + S.snap.listens + ' · ' : 'not started · ') + n + '/' + (q.items || []).length + ' answered';
+    },
+    review(qi, q) {
+        const S = QXS[qi]; if (!S || !S.root) return; S.rev = true; if (S.cp) S.cp.pause();
+        const c = S.c, a = studentAnswers[qi] || {}; let got = 0, max = 0, right = 0, graded = 0;
+        c.items.forEach((it, i) => {
+            const el = S.root.querySelector(`.ytx-item[data-i="${i}"]`); if (!el) return;
+            const g = ytGrade(it, a[i]), fb = el.querySelector('.ytx-fb'); el.classList.remove('locked'); el.inert = false;
+            el.querySelectorAll('input,textarea').forEach(x => { x.disabled = true; });
+            got += g.got; max += g.max; if (g.graded) { graded++; if (g.state === 'good') right++; }
+            let html = '', cls = g.state === 'part' ? 'bad' : g.state === 'info' ? '' : g.state;
+            if (it.type === 'mcq') {
+                el.querySelectorAll('.ytx-opt').forEach((o, k) => { if (c.showKey && k === Number(it.answer)) o.classList.add('right'); else if (o.querySelector('input').checked) o.classList.add(g.state === 'good' ? 'right' : 'wrong'); });
+                html = g.state === 'good' ? '&#10004; Correct' : (a[i] == null ? '&#10008; No answer' : '&#10008; Not quite');
+                if (c.showKey && g.state !== 'good') html += ' — answer: <b>' + ytH((it.options || [])[it.answer]) + '</b>';
+            } else if (it.type === 'prediction') {
+                html = 'Prediction recorded.' + (c.showKey && it.model ? ' What the speaker says: <b>' + ytH(it.model) + '</b>' : '');
+            } else if (g.state === 'good') html = '&#10004; Correct';
+            else if (g.diff && c.showKey) html = (g.state === 'part' ? '&#189; Partly right (' + g.got + '/' + g.max + '). ' : '&#10008; ') + 'Words you missed are marked: ' + g.diff.ref.map((w, k) => g.diff.hit[k] ? `<span class="ytx-hit">${ytH(w)}</span>` : `<span class="ytx-miss">${ytH(w)}</span>`).join(' ');
+            else { html = g.state === 'part' ? '&#189; Partly right (' + g.got + '/' + g.max + ')' : (String(a[i] || '').trim() ? '&#10008; Not quite' : '&#10008; No answer'); if (c.showKey && (it.answers || []).length) html += ' — answer: <b>' + ytH(it.answers[0]) + '</b>'; }
+            if (it.explanation) html += '<div class="text-gray-500 mt-1">' + ytH(it.explanation) + '</div>';
+            fb.className = 'ytx-fb ' + cls; fb.innerHTML = html;
+        });
+        QX.ytclip._notes(qi); S.root.querySelector('.ytx-lockbanner').hidden = true;
+        const st = S.cp ? S.cp.st : { listens: 0, replays: 0, hints: 0 };
+        setFeedback(qi, max ? got === max : true, (max ? '<b>' + (got % 1 ? got.toFixed(1) : got) + ' / ' + max + '</b> (' + right + '/' + graded + ' correct)' : 'Answers recorded') +
+            ' &middot; listens ' + st.listens + (c.maxPlays ? '/' + c.maxPlays : '') + ' &middot; replays ' + st.replays + ' &middot; hints ' + st.hints);
+    }
+};
+
+// ---------- builder wiring (one delegated listener for every YouTube block) ----------
+(function () {
+    const blk = el => el.closest('.admin-q-block');
+    const prev = b => {
+        let p = YTX.prev.get(b);
+        if (!p) {
+            const host = b.querySelector('.yt-prev'), now = b.querySelector('.yt-now'), stat = b.querySelector('.yt-bstatus');
+            p = new YtClip(host, { onTime: t => { now.textContent = 'Current time: ' + ytFmt(t); }, alive: () => b.isConnected, onUpdate: s => { if (s.error) { stat.textContent = s.error.message; stat.classList.add('alert'); } } }, { preview: true });
+            YTX.prev.set(b, p);
+        }
+        return p;
+    };
+    const say = (b, m, alert) => { const s = b.querySelector('.yt-bstatus'); s.textContent = m || ''; s.classList.toggle('alert', !!alert); };
+    document.addEventListener('click', e => {
+        const t = e.target.closest('[data-ytx]'); if (!t) return; const b = blk(t); if (!b) return; const a = t.dataset.ytx;
+        if (a === 'additem') { const l = b.querySelector('.yt-items'); l.insertAdjacentHTML('beforeend', ytItemHtml()); const el = l.lastElementChild; el.dataset.type = t.dataset.t; el.querySelector('.yi-type').value = t.dataset.t; }
+        else if (a === 'delitem') t.closest('.ytx-item').remove();
+        else if (a === 'load') {
+            const id = ytVid(b.querySelector('.yt-url').value); if (!id) return say(b, 'Paste a valid YouTube link or video ID first.', true);
+            say(b, ''); const st = ytParse(b.querySelector('.yt-start').value); prev(b).load({ videoId: id, startSeconds: Number.isNaN(st) || st == null ? 0 : st });
+        }
+        else if (a === 'pp') { const p = YTX.prev.get(b); if (p && p.player) p.toggle(); else say(b, 'Load the preview first.', true); }
+        else if (a === 'setstart' || a === 'setend') {
+            const p = YTX.prev.get(b); if (!p || !p.player) return say(b, 'Load the preview first, then pause where you want the boundary.', true);
+            const v = Math.round(p.getTime() * 10) / 10, inp = b.querySelector(a === 'setstart' ? '.yt-start' : '.yt-end');
+            inp.value = ytFmt(v); say(b, (a === 'setstart' ? 'Start' : 'End') + ' set to ' + ytFmt(v) + '.');
+        }
+    });
+    document.addEventListener('change', e => {
+        if (e.target.classList.contains('yi-type')) { const it = e.target.closest('.ytx-item'); if (it) it.dataset.type = e.target.value; }
+        else if (e.target.classList.contains('yt-mode')) { const b = blk(e.target); if (b) b.querySelector('.yt-countwrap').style.display = e.target.value === 'loop_n_times' ? '' : 'none'; }
+    });
+    document.addEventListener('input', e => { if (e.target.classList.contains('yt-url')) { const b = blk(e.target), id = ytVid(e.target.value); b.querySelector('.yt-vidhint').textContent = id ? 'Video ID: ' + id : (e.target.value ? 'Not a valid YouTube link or ID.' : ''); } });
+})();
 
 QX.dragfill = {
     builder: () => qxInstr('Instruction (e.g. Drag each word into the right gap)') +
