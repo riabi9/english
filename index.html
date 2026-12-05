@@ -270,15 +270,78 @@
         .lh-foot button { padding: 10px 18px; border-radius: 14px; border: 1px solid #d1d5db; background: #fff; color: #374151; font-size: 14px; font-weight: 600; cursor: pointer; }
         @media (max-width: 767px) { #launcher { padding-top: 12px; } .lh-time .t { font-size: 44px; } .lh-who { font-size: 19px; } }
         @media (display-mode: standalone) { body { user-select: none; -webkit-user-select: none; } input, textarea, [contenteditable] { user-select: text; -webkit-user-select: text; } }
+
+        /* ---- front page (logged-out landing) ---- */
+        body:not(.home-mode):not(.sect-mode) main { background-color: #faf9f7; background-image: radial-gradient(#e2dfda 1px, transparent 1.3px); background-size: 24px 24px; }
+        body:not(.home-mode):not(.sect-mode) { background-color: #faf9f7; }
+        #student-no-class-msg { display: none !important; }
+        .lp-header { background: rgba(255,255,255,.85); border-bottom: 1px solid #ebe8e3; backdrop-filter: blur(8px); }
+        .lp-logo { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #4f46e5; color: #fff; }
+        .lp-brand { font-size: 17px; font-weight: 700; color: #1c1917; letter-spacing: -.01em; }
+        .lp-brand span { font-weight: 400; color: #a8a29e; }
+        .lp { max-width: 880px; margin: 0 auto; padding: 36px 0 8px; text-align: center; }
+        .lp-greet { font-size: 12.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #4f46e5; margin: 0 0 12px; }
+        .lp-title { font-size: clamp(28px, 5.6vw, 46px); line-height: 1.08; font-weight: 800; letter-spacing: -.028em; color: #1c1917; margin: 0; }
+        .lp-sub { font-size: 16px; color: #78716c; margin: 14px 0 0; }
+        .lp-doors { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: stretch; margin-top: 36px; text-align: left; }
+        .lp-or { display: flex; align-items: center; justify-content: center; }
+        .lp-or span { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #a8a29e; background: #faf9f7; padding: 6px 0; }
+        .lp-door { background: #fff; border: 1px solid #e7e5e4; border-radius: 24px; padding: 26px; box-shadow: 0 1px 2px rgba(28,25,23,.04), 0 18px 40px -22px rgba(28,25,23,.18); display: flex; flex-direction: column; }
+        .lp-ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: #eef2ff; color: #4f46e5; margin-bottom: 14px; }
+        .lp-door h3 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: #1c1917; margin: 0 0 4px; }
+        .lp-d { font-size: 14.5px; color: #78716c; margin: 0 0 18px; line-height: 1.45; }
+        .lp-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+        .lp-chip { padding: 11px 18px; border-radius: 999px; border: 1.5px solid #d6d3d1; background: #fff; font-size: 15.5px; font-weight: 600; color: #292524; cursor: pointer; transition: transform .12s, border-color .12s, background .12s, color .12s; }
+        .lp-chip:hover { border-color: #4f46e5; background: #eef2ff; color: #4338ca; transform: translateY(-1px); }
+        .lp-chip:active { transform: scale(.97); }
+        .lp-chip:focus-visible, .lp-input:focus-visible, .lp-btn:focus-visible, .lp-eye:focus-visible { outline: 3px solid rgba(79,70,229,.35); outline-offset: 2px; }
+        .lp-hint { margin: auto 0 0; padding-top: 22px; font-size: 13px; color: #a8a29e; }
+        .lp-muted { font-size: 14px; color: #a8a29e; margin: 0; }
+        .lp-skel { width: 96px; height: 42px; border-radius: 999px; background: linear-gradient(90deg,#f1efec,#faf9f7,#f1efec); background-size: 200% 100%; animation: lpsk 1.3s infinite linear; }
+        @keyframes lpsk { to { background-position: -200% 0; } }
+        .lp-form { display: flex; flex-direction: column; gap: 6px; }
+        .lp-form label, .lp-lab { font-size: 12.5px; font-weight: 700; color: #57534e; margin-top: 6px; }
+        .lp-input { width: 100%; padding: 12px 14px; border: 1.5px solid #d6d3d1; border-radius: 12px; font-size: 16px; background: #fff; color: #1c1917; }
+        .lp-input:focus { border-color: #4f46e5; outline: none; box-shadow: 0 0 0 4px rgba(79,70,229,.12); }
+        .lp-pass { position: relative; }
+        .lp-pass .lp-input { padding-right: 62px; }
+        .lp-eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none; font-size: 13px; font-weight: 700; color: #4f46e5; padding: 6px 8px; cursor: pointer; border-radius: 8px; }
+        .lp-err { font-size: 13.5px; font-weight: 600; color: #dc2626; margin: 4px 0 0; }
+        .lp-err.hidden { display: none; }
+        .lp-btn { width: 100%; margin-top: 10px; padding: 13px 18px; border: 0; border-radius: 12px; background: #4f46e5; color: #fff; font-size: 15.5px; font-weight: 700; cursor: pointer; transition: background .12s, transform .12s; }
+        .lp-btn:hover:not(:disabled) { background: #4338ca; } .lp-btn:active { transform: scale(.98); } .lp-btn:disabled { opacity: .6; }
+        .lp-btn-auto { width: auto; margin: 0; padding: 11px 22px; }
+        .lp-ghost { padding: 11px 18px; border-radius: 12px; border: 0; background: #f5f5f4; color: #44403c; font-size: 15px; font-weight: 600; cursor: pointer; }
+        .lp-wotd { max-width: 520px; margin: 34px auto 0; padding: 16px 20px; background: rgba(255,255,255,.7); border: 1px dashed #d6d3d1; border-radius: 18px; text-align: left; display: flex; gap: 14px; align-items: flex-start; }
+        .lp-wotd .lab { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #a8a29e; margin: 0 0 4px; }
+        .lp-wotd .w { font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 700; color: #1c1917; line-height: 1.15; }
+        .lp-wotd .pos { font-size: 13px; font-style: italic; color: #a8a29e; margin-left: 6px; font-family: Georgia, serif; font-weight: 400; }
+        .lp-wotd .df { font-size: 14.5px; color: #44403c; margin: 4px 0 0; }
+        .lp-wotd .ex { font-size: 14px; color: #78716c; margin: 4px 0 0; font-style: italic; }
+        .lp-wotd .say { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #e7e5e4; background: #fff; color: #4f46e5; cursor: pointer; display: grid; place-items: center; }
+        .lp-wotd .say:hover { background: #eef2ff; }
+        .lp-footer { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 14px; font-size: 12.5px; color: #a8a29e; background: transparent; }
+        .lp-teacher { border: 0; background: none; color: #a8a29e; font-size: 12.5px; cursor: pointer; padding: 2px 4px; border-radius: 6px; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
+        .lp-teacher:hover { color: #57534e; text-decoration-color: currentColor; }
+        .lp-backdrop { background: rgba(28,25,23,.45); backdrop-filter: blur(3px); }
+        .lp-modal { width: 100%; max-width: 380px; background: #fff; border-radius: 24px; padding: 28px; box-shadow: 0 24px 60px -12px rgba(0,0,0,.35); display: flex; flex-direction: column; }
+        .lp-modal-title { font-size: 20px; font-weight: 700; color: #1c1917; margin: 0 0 4px; }
+        .lp-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+        @media (max-width: 720px) {
+            .lp { padding-top: 20px; }
+            .lp-doors { grid-template-columns: 1fr; gap: 12px; margin-top: 26px; }
+            .lp-or span { padding: 0; } .lp-door { padding: 22px; }
+            .lp-wotd { margin-top: 26px; }
+        }
     </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden relative">
 
-    <header class="bg-white shadow-sm flex-shrink-0 z-20 relative">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0v6"></path></svg>
-                <h1 class="text-xl font-bold text-gray-900 tracking-tight">Classroom Portal</h1>
+    <header class="lp-header flex-shrink-0 z-20 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <span class="lp-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l10-5 10 5-10 5L2 8z"/><path d="M6 10.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-5.5"/></svg></span>
+                <h1 class="lp-brand">Classroom <span>Portal</span></h1>
             </div>
             <button id="exit-admin-btn" onclick="window.setRole('student')" class="hidden px-4 py-1.5 text-sm font-medium rounded-md bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-all">
                 Exit Admin Mode
@@ -296,30 +359,53 @@
         <div id="launcher"></div>
         
         <div id="student-view" class="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8 fade-in block">
-            <div id="student-topcard" class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-                <div>
-                    <h2 id="student-dash-title" class="text-2xl font-bold text-gray-900">Student Dashboard</h2>
-                    <p id="student-dash-sub" class="text-sm text-gray-500 mt-1">Private students: log in with your name and password. Class students: select your class.</p>
+            <div id="student-topcard" class="lp">
+                <div class="lp-hero">
+                    <p class="lp-greet" id="lp-greet">Welcome</p>
+                    <h2 id="student-dash-title" class="lp-title">Let's learn something today.</h2>
+                    <p id="student-dash-sub" class="lp-sub">Choose how you want to join.</p>
                 </div>
-                <div id="student-class-wrapper" class="w-full sm:w-auto">
-                    <div class="flex flex-col sm:flex-row sm:items-stretch gap-3">
-                        <button type="button" onclick="window.showPrivateLogin()" class="flex items-center justify-center gap-2 whitespace-nowrap px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-sm">
-                            <span aria-hidden="true">&#128274;</span> Private student login
-                        </button>
-                        <div class="flex items-center gap-3 sm:contents">
-                            <span class="text-xs uppercase tracking-wide text-gray-400 sm:self-center">or</span>
-                            <select id="student-class-select" onchange="window.handleClassSelection()" class="dynamic-class-select flex-1 sm:w-56 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-gray-50 text-gray-900 font-medium">
-                                <option value="" disabled selected>-- Select Your Class --</option>
-                            </select>
-                        </div>
-                    </div>
+
+                <div id="student-class-wrapper" class="lp-doors">
+                    <section class="lp-door" aria-labelledby="lp-h-class">
+                        <span class="lp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.500-1.500-6-1.500-10 .5-4-2-7.500-2-10-.5V5.500z"/><path d="M12 6v13.500"/></svg></span>
+                        <h3 id="lp-h-class">I'm in a class</h3>
+                        <p class="lp-d">Tap your class to go in.</p>
+                        <div id="lp-chips" class="lp-chips" role="group" aria-label="Choose your class"></div>
+                        <p class="lp-hint">Can't see your class? Ask your teacher.</p>
+                        <select id="student-class-select" onchange="window.handleClassSelection()" class="dynamic-class-select" style="display:none" aria-hidden="true" tabindex="-1">
+                            <option value="" disabled selected>-- Select Your Class --</option>
+                        </select>
+                    </section>
+
+                    <div class="lp-or" aria-hidden="true"><span>or</span></div>
+
+                    <section class="lp-door" aria-labelledby="lp-h-priv">
+                        <span class="lp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.800 12.200L20 3"/><path d="M16 7l3 3"/><path d="M14 9l2 2"/></svg></span>
+                        <h3 id="lp-h-priv">I have a private account</h3>
+                        <p class="lp-d">Sign in with the name and password your teacher gave you.</p>
+                        <form id="lp-priv-form" class="lp-form" onsubmit="event.preventDefault(); window.privateLogin();" autocomplete="on">
+                            <label for="private-login-name">Your full name</label>
+                            <input type="text" id="private-login-name" autocomplete="username" class="lp-input" placeholder="e.g. Sara Benali">
+                            <label for="private-login-pass">Password</label>
+                            <div class="lp-pass">
+                                <input type="password" id="private-login-pass" autocomplete="current-password" class="lp-input" placeholder="Your password">
+                                <button type="button" class="lp-eye" id="lp-eye" aria-label="Show password" onclick="window.lpTogglePass()">Show</button>
+                            </div>
+                            <p id="private-login-error" class="lp-err hidden" role="alert"></p>
+                            <button type="submit" id="private-login-btn" class="lp-btn">Sign in</button>
+                        </form>
+                    </section>
                 </div>
+
                 <div id="student-private-bar" class="hidden w-full sm:w-auto">
                     <div class="flex items-center justify-between gap-3">
                         <span class="text-sm text-gray-700">Signed in as <b id="student-private-name-label"></b></span>
                         <button type="button" onclick="window.privateLogout()" class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">Log out</button>
                     </div>
                 </div>
+
+                <aside class="lp-wotd" id="lp-wotd" aria-label="Word of the day"></aside>
             </div>
 
             <div id="student-content-area" class="hidden">
@@ -759,36 +845,26 @@
         </div>
     </div>
 
-    <footer class="bg-white border-t border-gray-200 text-center py-4 text-sm text-gray-500 flex-shrink-0">
-        © Classroom Portal • All rights reserved • <span onclick="window.showAdminLogin()" class="cursor-pointer" aria-label="Admin Login">.</span>
+    <footer class="lp-footer flex-shrink-0">
+        <span>&copy; Classroom Portal</span>
+        <span aria-hidden="true">&middot;</span>
+        <button type="button" onclick="window.showAdminLogin()" class="lp-teacher" aria-label="Teacher access">Teacher</button>
     </footer>
 
-    <!-- Private student login -->
-    <div id="private-login-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 fade-in">
-        <form onsubmit="event.preventDefault(); window.privateLogin();" class="bg-white rounded-xl shadow-2xl max-w-sm w-full p-6">
-            <h3 class="text-xl font-bold text-gray-900 mb-1">Private student login</h3>
-            <p class="text-sm text-gray-500 mb-4">Use the name and password your teacher gave you.</p>
-            <input type="text" id="private-login-name" autocomplete="username" class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-3" placeholder="Your full name">
-            <input type="password" id="private-login-pass" autocomplete="current-password" class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-3" placeholder="Password">
-            <p id="private-login-error" class="text-red-500 text-sm hidden mb-3"></p>
-            <div class="flex justify-end gap-3">
-                <button type="button" onclick="window.closePrivateLogin()" class="px-4 py-2 text-sm text-gray-700 bg-gray-100 rounded-lg">Cancel</button>
-                <button type="submit" id="private-login-btn" class="px-4 py-2 text-sm text-white bg-indigo-600 rounded-lg">Log in</button>
+    <!-- Teacher access -->
+    <div id="admin-auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 fade-in lp-backdrop" onclick="if(event.target===this)window.closeAdminLogin()">
+        <form onsubmit="event.preventDefault(); window.verifyAdminPassword();" class="lp-modal">
+            <span class="lp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></span>
+            <h3 class="lp-modal-title">Teacher access</h3>
+            <p class="lp-d">For teachers only. Students: please go back and choose your class.</p>
+            <label for="admin-password-input" class="lp-lab">Password</label>
+            <input type="password" id="admin-password-input" class="lp-input" placeholder="Teacher password" autocomplete="current-password">
+            <p id="admin-auth-error" class="lp-err hidden" role="alert">Incorrect password.</p>
+            <div class="lp-modal-actions">
+                <button type="button" onclick="window.closeAdminLogin()" class="lp-ghost">Back</button>
+                <button type="submit" class="lp-btn lp-btn-auto">Enter</button>
             </div>
         </form>
-    </div>
-
-    <!-- Admin Auth Modal -->
-    <div id="admin-auth-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 fade-in">
-        <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full p-6">
-            <h3 class="text-xl font-bold text-gray-900 mb-4">Admin Access</h3>
-            <input type="password" id="admin-password-input" class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-4" placeholder="Enter Password">
-            <p id="admin-auth-error" class="text-red-500 text-sm hidden mb-4">Incorrect password.</p>
-            <div class="flex justify-end gap-3">
-                <button onclick="window.closeAdminLogin()" class="px-4 py-2 text-sm text-gray-700 bg-gray-100 rounded-lg">Cancel</button>
-                <button onclick="window.verifyAdminPassword()" class="px-4 py-2 text-sm text-white bg-indigo-600 rounded-lg">Log In</button>
-            </div>
-        </div>
     </div>
 
     <!-- Lesson Reading Modal -->
@@ -5919,17 +5995,16 @@ window.showPrivateLogin = function () {
     document.getElementById('private-login-name').value = '';
     document.getElementById('private-login-pass').value = '';
     document.getElementById('private-login-error').classList.add('hidden');
-    document.getElementById('private-login-modal').classList.remove('hidden');
-    setTimeout(() => document.getElementById('private-login-name').focus(), 50);
+    setTimeout(() => { try { document.getElementById('private-login-name').focus(); } catch (e) { } }, 50);
 };
-window.closePrivateLogin = function () { document.getElementById('private-login-modal').classList.add('hidden'); };
+window.closePrivateLogin = function () { const n = document.getElementById('private-login-name'), p = document.getElementById('private-login-pass'); if (n) n.value = ''; if (p) { p.value = ''; p.type = 'password'; } const e = document.getElementById('private-login-error'); if (e) e.classList.add('hidden'); const b = document.getElementById('lp-eye'); if (b) b.textContent = 'Show'; };
 
 function applyPrivateSession() {
     const on = !!privateSession;
     document.getElementById('student-class-wrapper').classList.toggle('hidden', on);
     document.getElementById('student-private-bar').classList.toggle('hidden', !on);
-    document.getElementById('student-dash-title').textContent = on ? 'Welcome, ' + privateSession.name : 'Student Dashboard';
-    document.getElementById('student-dash-sub').textContent = on ? 'Your private lessons, exercises and homework.' : 'Private students: log in with your name and password. Class students: select your class.';
+    document.getElementById('student-dash-title').textContent = on ? 'Welcome, ' + privateSession.name : "Let's learn something today.";
+    document.getElementById('student-dash-sub').textContent = on ? 'Your private lessons, exercises and homework.' : 'Choose how you want to join.';
     if (on) document.getElementById('student-private-name-label').textContent = privateSession.name;
     if (window.liveExStudentLeave) window.liveExStudentLeave();
     document.getElementById('active-exercise-view').classList.add('hidden');
@@ -8812,6 +8887,102 @@ function renderLiveEx() {
   document.addEventListener('input', e => { if (e.target && e.target.id === 'bdd-search') renderEx(); });
   const ls = window.liveExStart; if (typeof ls === 'function') window.liveExStart = function () { const r = ls.apply(this, arguments); try { if (liveExT.active) { const d = $('bd-drawer'); if (d && !d.classList.contains('open')) window.bdDrawerToggle(true); tab('live'); } } catch (e) {} return r; };
   setInterval(fsSync, 250);
+})();
+</script>
+
+<script>
+// ==========================================================================
+// FRONT PAGE: greeting, class chips (mirror the hidden class <select>), word of the day
+// ==========================================================================
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // greeting
+  function greet() { const h = new Date().getHours(), g = $('lp-greet'); if (g) g.textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+  greet(); setInterval(greet, 60000);
+
+  // class chips: one tap = choose class + enter
+  const sel = $('student-class-select'), box = $('lp-chips');
+  let waited = false, t = 0;
+  function build() {
+    if (!sel || !box) return;
+    const opts = [...sel.options].filter(o => o.value && !o.disabled);
+    if (opts.length) box.innerHTML = opts.map(o => `<button type="button" class="lp-chip" data-v="${esc(o.value)}">${esc(o.textContent)}</button>`).join('');
+    else if (!waited) box.innerHTML = '<span class="lp-skel"></span><span class="lp-skel"></span><span class="lp-skel"></span>';
+    else box.innerHTML = '<p class="lp-muted">No classes yet. Ask your teacher.</p>';
+  }
+  if (sel) new MutationObserver(() => { clearTimeout(t); t = setTimeout(build, 60); }).observe(sel, { childList: true });
+  setTimeout(() => { waited = true; build(); }, 6000);
+  build();
+  if (box) box.addEventListener('click', e => {
+    const b = e.target.closest('.lp-chip'); if (!b) return;
+    sel.value = b.dataset.v; window.handleClassSelection();
+  });
+
+  // show / hide password
+  window.lpTogglePass = function () {
+    const i = $('private-login-pass'), b = $('lp-eye'); if (!i) return;
+    const show = i.type === 'password'; i.type = show ? 'text' : 'password';
+    if (b) { b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); }
+  };
+
+  // word of the day (same word all day, changes at midnight)
+  const WORDS = [
+    ['achieve', 'verb', 'to succeed in doing something good, after trying hard', 'She worked hard to achieve her goal.'],
+    ['borrow', 'verb', 'to take something and give it back later', 'Can I borrow your pen, please?'],
+    ['confident', 'adjective', 'sure that you can do something well', 'I feel confident about the test.'],
+    ['delay', 'noun', 'a time when something happens later than planned', 'There was a long delay at the airport.'],
+    ['effort', 'noun', 'the energy you use when you try to do something', 'It takes effort to learn a language.'],
+    ['familiar', 'adjective', 'something you know well', 'Her face looks familiar.'],
+    ['grateful', 'adjective', 'feeling thankful', 'I am grateful for your help.'],
+    ['habit', 'noun', 'something you do often, without thinking', 'Reading before bed is a good habit.'],
+    ['improve', 'verb', 'to get better, or make something better', 'My English is improving every week.'],
+    ['journey', 'noun', 'a long trip from one place to another', 'The journey took six hours.'],
+    ['keen', 'adjective', 'very interested and eager', 'He is keen on football.'],
+    ['manage', 'verb', 'to succeed in doing something difficult', 'I managed to finish on time.'],
+    ['notice', 'verb', 'to see or hear something', 'Did you notice the new sign?'],
+    ['opportunity', 'noun', 'a chance to do something good', 'This job is a great opportunity.'],
+    ['patient', 'adjective', 'able to wait without getting angry', 'The teacher was very patient.'],
+    ['realise', 'verb', 'to understand something suddenly', 'I realised I had forgotten my keys.'],
+    ['suggest', 'verb', 'to give an idea for someone to think about', 'I suggest we start early.'],
+    ['trust', 'verb', 'to believe someone is honest and good', 'You can trust her with a secret.'],
+    ['upset', 'adjective', 'unhappy or worried', 'He was upset about the news.'],
+    ['valuable', 'adjective', 'very useful or worth a lot', 'Your advice was valuable to me.'],
+    ['wonder', 'verb', 'to ask yourself a question about something', 'I wonder what time it is.'],
+    ['advice', 'noun', 'words that help someone decide what to do', 'Can I ask you for some advice?'],
+    ['appointment', 'noun', 'a time you arrange to see someone', 'I have a doctor\'s appointment at ten.'],
+    ['compare', 'verb', 'to look at things to see how they are different', 'Compare the two prices before you buy.'],
+    ['describe', 'verb', 'to say what someone or something is like', 'Can you describe your best friend?'],
+    ['encourage', 'verb', 'to give someone confidence to do something', 'My teacher encourages us to speak.'],
+    ['forgive', 'verb', 'to stop being angry with someone', 'Please forgive me for being late.'],
+    ['guess', 'verb', 'to give an answer when you are not sure', 'Guess how old I am!'],
+    ['honest', 'adjective', 'telling the truth', 'Please be honest with me.'],
+    ['impressed', 'adjective', 'thinking that something is very good', 'I was impressed by her English.'],
+    ['mention', 'verb', 'to say something quickly', 'He didn\'t mention the problem.'],
+    ['necessary', 'adjective', 'needed; you must have it', 'Is it necessary to book a table?'],
+    ['prefer', 'verb', 'to like one thing more than another', 'I prefer tea to coffee.'],
+    ['recommend', 'verb', 'to say that something is good', 'Can you recommend a good film?'],
+    ['schedule', 'noun', 'a plan of when things will happen', 'My schedule is full on Monday.'],
+    ['succeed', 'verb', 'to do what you wanted to do', 'If you practise, you will succeed.'],
+    ['tradition', 'noun', 'a custom that people have followed for a long time', 'Eating together is a family tradition.'],
+    ['unusual', 'adjective', 'different from what is normal', 'What an unusual name!'],
+    ['volunteer', 'noun', 'a person who works without being paid', 'She is a volunteer at the library.'],
+    ['warn', 'verb', 'to tell someone about a danger', 'The sign warns drivers about the ice.'],
+    ['yet', 'adverb', 'until now (used in questions and negatives)', 'I haven\'t finished my homework yet.']
+  ];
+  const el = $('lp-wotd');
+  if (el) {
+    const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000), w = WORDS[day % WORDS.length];
+    el.innerHTML = `<div style="flex:1;min-width:0"><p class="lab">Word of the day</p><div><span class="w">${esc(w[0])}</span><span class="pos">${esc(w[1])}</span></div><p class="df">${esc(w[2])}</p><p class="ex">&ldquo;${esc(w[3])}&rdquo;</p></div>
+      <button type="button" class="say" aria-label="Hear the word and the example" title="Listen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M18.500 5.500a9 9 0 010 13"/></svg></button>`;
+    el.querySelector('.say').addEventListener('click', () => {
+      try {
+        const ss = window.speechSynthesis; if (!ss) return; ss.cancel();
+        [w[0], w[3]].forEach((txt, i) => { const u = new SpeechSynthesisUtterance(txt); u.lang = 'en-GB'; u.rate = i ? 0.9 : 0.8; ss.speak(u); });
+      } catch (e) { }
+    });
+  }
 })();
 </script>
 </body>
