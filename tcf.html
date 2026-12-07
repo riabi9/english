@@ -58,6 +58,10 @@ label.f{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin:1
 .cat{margin-bottom:12px;font-size:13.5px}.cat .l{display:flex;justify-content:space-between;margin-bottom:4px}
 .rev{border-top:1px solid var(--line);padding:10px 0;font-size:14px}.rev small{color:var(--mut)}
 .timer{font-variant-numeric:tabular-nums;font-weight:700}.timer.low{color:var(--bad)}
+/* youtube oral */
+.yt-stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;margin-top:10px}
+.yt-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.yt-audio-only{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
 /* admin */
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
 .tab{padding:9px 14px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mut);font-weight:600}
@@ -150,7 +154,7 @@ async function dbSaveSim(row) {
 }
 
 // ====================== quiz data: parse / validate ======================
-function extractLiteral(src, name) {           // returns the JS literal text assigned to `var|let|const name =`
+function extractLiteral(src, name) {
   const m = new RegExp('(?:var|let|const)\\s+' + name + '\\s*=\\s*').exec(src); if (!m) return null;
   let i = m.index + m[0].length; const open = src[i]; const close = open === '[' ? ']' : open === '{' ? '}' : null; if (!close) return null;
   let depth = 0, str = null;
@@ -165,7 +169,7 @@ function extractLiteral(src, name) {           // returns the JS literal text as
   return null;
 }
 function evalLiteral(lit) { return (new Function('"use strict"; return (' + lit + ');'))(); }
-function normalizeData(raw) {                  // raw: {questions, texts?, categoryNames?}; returns {data, warnings}
+function normalizeData(raw) {
   const warnings = [], out = { texts: [], audios: [], categoryNames: {}, questions: [] };
   if (!raw || !Array.isArray(raw.questions)) return { data: out, warnings: ['No "questions" list found.'] };
   (Array.isArray(raw.audios) ? raw.audios : []).forEach(a => out.audios.push(cleanAudio(a)));
@@ -189,7 +193,7 @@ function normalizeData(raw) {                  // raw: {questions, texts?, categ
   if (!out.questions.length) warnings.push('No valid question found.');
   return { data: out, warnings };
 }
-function parseQuizFile(name, text) {           // .html or .json -> {title, skill, data, warnings}
+function parseQuizFile(name, text) {
   const base = name.replace(/\.[^.]+$/, '').replace(/^[0-9a-f]{8}-/i, '').replace(/[_-]+/g, ' ').replace(/\btcf\b/gi, 'TCF').trim();
   let title = base.charAt(0).toUpperCase() + base.slice(1), raw;
   if (/\.json$/i.test(name)) {
@@ -210,11 +214,127 @@ function parseQuizFile(name, text) {           // .html or .json -> {title, skil
   return { title, skill, level: '', description: '', minutes: 0, data, warnings };
 }
 
+// ====================== YouTube IFrame API + Clip Player ======================
+const ytVid = s => { s = String(s || '').trim(); if (/^[\w-]{11}$/.test(s)) return s; const m = s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : ''; };
+const ytParse = str => { str = String(str == null ? '' : str).trim(); if (!str) return null; const p = str.split(':'); if (p.length > 3 || p.some(x => !/^\d+(\.\d+)?$/.test(x.trim()))) return NaN; return p.reduce((a, x) => a * 60 + parseFloat(x), 0); };
+const ytFmt = sec => { sec = Math.max(0, Math.floor(sec || 0)); const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + String(s).padStart(2, '0'); };
+
+const YTAPI = (() => {
+  let promise = null;
+  function load() {
+    if (promise) return promise;
+    promise = new Promise((resolve, reject) => {
+      if (window.YT && window.YT.Player) return resolve();
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function () { try { if (typeof prev === 'function') prev(); } catch (e) { console.error(e); } resolve(); };
+      const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+      s.onerror = () => { promise = null; reject(new Error('Impossible de charger le lecteur YouTube.')); };
+      document.head.appendChild(s);
+    });
+    return promise;
+  }
+  return { load };
+})();
+window.onYouTubeIframeAPIReady = window.onYouTubeIframeAPIReady || function () { };
+
+let activeYtClip = null;
+function stopYtClip() {
+  if (activeYtClip) { activeYtClip.destroy(); activeYtClip = null; }
+}
+
+class TcfYtClip {
+  constructor(host, cfg, onState) {
+    this.host = host; this.cfg = cfg; this.onState = onState;
+    this.player = null; this.timer = null; this.token = 0; this.state = -1;
+    this.passActive = false; this.wasInClip = false;
+  }
+  async load() {
+    this.destroy(true);
+    const token = ++this.token;
+    const vid = ytVid(this.cfg.videoId);
+    if (!vid) { this.onState('error', 'Lien ou ID YouTube invalide.'); return; }
+    const mount = document.createElement('div');
+    this.host.replaceChildren(mount);
+    try { await YTAPI.load(); } catch (e) { if (token === this.token) this.onState('error', e.message); return; }
+    if (token !== this.token) return;
+    const start = Math.max(0, Number(this.cfg.startSeconds) || 0);
+    const vars = { start: Math.floor(start), rel: 0, modestbranding: 1, playsinline: 1, controls: this.cfg.showVideo ? 1 : 0, disablekb: 1 };
+    if (/^https?:$/.test(location.protocol)) vars.origin = location.origin;
+    this.player = new YT.Player(mount, {
+      videoId: vid, width: '100%', height: '100%', playerVars: vars,
+      events: {
+        onReady: () => {
+          if (token !== this.token) return;
+          const dur = this.player.getDuration ? this.player.getDuration() : 0;
+          if (this.cfg.endSeconds == null || (dur && this.cfg.endSeconds > dur)) this.cfg.endSeconds = dur || null;
+          this.onState('ready');
+        },
+        onStateChange: e => token === this.token && this.handleState(e.data),
+        onError: e => token === this.token && this.onState('error', 'Erreur YouTube (code ' + e.data + ').')
+      }
+    });
+  }
+  handleState(st) {
+    this.clearTimer();
+    this.state = st;
+    const S = window.YT && window.YT.PlayerState;
+    if (!S) return;
+    if (st === S.PLAYING) {
+      this.timer = setInterval(() => this.tick(), 250);
+      this.onState('playing');
+    } else if (st === S.ENDED) {
+      this.passActive = false; this.wasInClip = false;
+      this.onState('ended');
+    } else if (st === S.PAUSED) {
+      this.onState('paused');
+    }
+  }
+  tick() {
+    if (!this.player || !this.player.getCurrentTime) return;
+    const t = this.player.getCurrentTime();
+    const start = Math.max(0, Number(this.cfg.startSeconds) || 0);
+    const end = this.cfg.endSeconds != null ? Number(this.cfg.endSeconds) : null;
+    if (end != null && t >= end - 0.1) {
+      this.clearTimer();
+      this.player.pauseVideo();
+      this.player.seekTo(start, true);
+      this.passActive = false; this.wasInClip = false;
+      this.onState('ended');
+    }
+  }
+  playFromStart() {
+    if (!this.player) return;
+    const start = Math.max(0, Number(this.cfg.startSeconds) || 0);
+    this.player.seekTo(start, true);
+    this.player.playVideo();
+  }
+  pause() { if (this.player && this.player.pauseVideo) this.player.pauseVideo(); }
+  clearTimer() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
+  destroy(keepHost) {
+    this.clearTimer(); this.token++;
+    if (this.player && this.player.destroy) { try { this.player.destroy(); } catch (e) { } }
+    this.player = null; this.state = -1;
+    if (!keepHost && this.host) this.host.replaceChildren();
+  }
+}
+
 // ====================== text-to-speech (browser voices) ======================
 const ACCENTS = { 'fr-FR': 'France', 'fr-CA': 'Canada (Québec)', 'fr-BE': 'Belgique', 'fr-CH': 'Suisse' };
 function cleanAudio(a) {
+  const type = a && (a.type === 'youtube' || a.videoId) ? 'youtube' : 'tts';
+  if (type === 'youtube') {
+    return {
+      type: 'youtube',
+      title: String((a && a.title) || ''),
+      plays: a && a.plays !== undefined ? Math.max(0, parseInt(a.plays, 10) || 0) : 2,
+      videoId: ytVid((a && a.videoId) || '') || String((a && a.videoId) || ''),
+      startSeconds: Math.max(0, Number(a && a.startSeconds) || 0),
+      endSeconds: a && a.endSeconds != null && a.endSeconds !== '' ? Number(a.endSeconds) : null,
+      showVideo: !!(a && a.showVideo)
+    };
+  }
   const sp = (Array.isArray(a && a.speakers) && a.speakers.length ? a.speakers : [{ name: 'Voix', lang: 'fr-FR', gender: '', rate: 1, pitch: 1 }]).map(x => ({ name: String(x.name || 'Voix'), lang: ACCENTS[x.lang] ? x.lang : 'fr-FR', gender: ['female', 'male'].includes(x.gender) ? x.gender : '', rate: Math.min(1.5, Math.max(.5, +x.rate || 1)), pitch: Math.min(2, Math.max(.5, +x.pitch || 1)) }));
-  return { title: String((a && a.title) || ''), plays: a && a.plays !== undefined ? Math.max(0, parseInt(a.plays, 10) || 0) : 2, speakers: sp, script: String((a && a.script) || '') };
+  return { type: 'tts', title: String((a && a.title) || ''), plays: a && a.plays !== undefined ? Math.max(0, parseInt(a.plays, 10) || 0) : 2, speakers: sp, script: String((a && a.script) || '') };
 }
 const TTS = {
   voices: [], supported: typeof window !== 'undefined' && 'speechSynthesis' in window, token: 0, current: null,
@@ -230,7 +350,7 @@ const TTS = {
   fr() { return this.voices.filter(v => /^fr/i.test(v.lang.replace('_', '-'))); },
   score(v) { return (/natural|neural|online|premium|enhanced/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1); },
   gender(v) { const n = v.name.toLowerCase(); if (/hortense|julie|am[ée]lie|marie|denise|[ée]lo[iï]se|audrey|aur[ée]lie|c[ée]line|chlo[ée]|sylvie|brigitte|vivienne|female|femme|thomas.*f|google fran/.test(n)) return 'female'; if (/paul|thomas|henri|claude|antoine|r[ée]my|jean|nicolas|mathieu|guillaume|bernard|male\b|homme/.test(n)) return 'male'; return ''; },
-  assign(speakers) {                              // best distinct voice per speaker (accent + gender), else pitch tweaks
+  assign(speakers) {
     const used = new Set(); const fr = this.fr();
     return speakers.map(sp => {
       const lang = sp.lang.toLowerCase();
@@ -238,12 +358,12 @@ const TTS = {
       let cand = sp.gender ? pool.filter(v => this.gender(v) === sp.gender) : pool; if (!cand.length) cand = pool;
       const fresh = cand.filter(v => !used.has(v.name)); const list = (fresh.length ? fresh : cand).slice().sort((a, b) => this.score(b) - this.score(a));
       const v = list[0] || null; let pitch = sp.pitch;
-      if (v && used.has(v.name)) pitch = Math.min(2, Math.max(.5, pitch * (sp.gender === 'male' ? .85 : 1.15)));   // same voice reused: change the pitch so speakers differ
+      if (v && used.has(v.name)) pitch = Math.min(2, Math.max(.5, pitch * (sp.gender === 'male' ? .85 : 1.15)));
       if (v) used.add(v.name);
       return { voice: v, lang: sp.lang, rate: sp.rate, pitch };
     });
   },
-  segments(audio) {                               // script -> [{speaker, text} | {pause}]
+  segments(audio) {
     const names = audio.speakers.map(x => x.name.toLowerCase()); const out = []; let cur = 0;
     for (const raw of audio.script.split(/\r?\n/)) {
       const line = raw.trim(); if (!line) continue;
@@ -255,7 +375,7 @@ const TTS = {
     return out;
   },
   stop() { this.token++; if (this.supported) { try { speechSynthesis.cancel(); } catch (e) { } } if (this.current) { const c = this.current; this.current = null; c.onstate && c.onstate('idle'); } },
-  play(audio, opts, onstate) {                    // opts.rateMul: speed multiplier
+  play(audio, opts, onstate) {
     this.stop(); if (!this.supported) return false;
     const tok = ++this.token, segs = this.segments(audio), voices = this.assign(audio.speakers), ctl = { onstate }; this.current = ctl;
     let i = 0; onstate && onstate('playing');
@@ -273,7 +393,54 @@ const TTS = {
   }
 };
 TTS.load();
-function audioPanel(a, idx, q) {                  // player: listen button + remaining plays + speed + transcript after answering
+
+function ytAudioPanel(a, idx) {
+  const exam = run.mode === 'exam';
+  const limit = exam && a.plays > 0 ? a.plays : 0;
+  run.plays = run.plays || {};
+  const used = () => run.plays[idx] || 0;
+
+  const btn = h('button', { class: 'primary', disabled: true }, 'Chargement…');
+  const info = h('span', { class: 'sub' });
+  const stage = h('div', { class: a.showVideo ? 'yt-stage' : 'yt-audio-only' });
+
+  let playing = false;
+  const paint = (st, msg) => {
+    playing = st === 'playing';
+    const left = limit ? limit - used() : null;
+    if (st === 'error') {
+      btn.textContent = 'Indisponible'; btn.disabled = true;
+      info.textContent = msg || 'Erreur audio';
+      return;
+    }
+    btn.textContent = playing ? '■ Arrêter' : (used() ? '▶ Réécouter' : '▶ Écouter');
+    btn.disabled = !playing && left !== null && left <= 0;
+    info.textContent = limit ? 'Écoutes restantes : ' + Math.max(0, limit - used()) : '';
+  };
+
+  stopYtClip();
+  const clip = new TcfYtClip(stage, a, (st, msg) => paint(st, msg));
+  activeYtClip = clip;
+  clip.load();
+
+  btn.addEventListener('click', () => {
+    if (playing) { clip.pause(); paint('paused'); return; }
+    if (limit && used() >= limit) return;
+    run.plays[idx] = used() + 1;
+    clip.playFromStart();
+  });
+
+  return h('div', { class: 'reading', style: 'white-space:normal' },
+    h('div', { class: 'row' },
+      h('b', {}, (a.showVideo ? '🎬 ' : '🎧 ') + (run.sim.data.audios.length > 1 ? 'Document ' + (idx + 1) + '/' + run.sim.data.audios.length + ' — ' : '') + (a.title || (a.showVideo ? 'Vidéo' : 'Document sonore')))
+    ),
+    h('div', { class: 'row', style: 'margin-top:8px' }, btn, info),
+    stage
+  );
+}
+
+function audioPanel(a, idx, q) {
+  if (a.type === 'youtube' || a.videoId) return ytAudioPanel(a, idx);
   const exam = run.mode === 'exam'; const limit = exam && a.plays > 0 ? a.plays : 0; run.plays = run.plays || {};
   const used = () => run.plays[idx] || 0;
   const btn = h('button', { class: 'primary' }), info = h('span', { class: 'sub' }), speed = h('select', { style: 'width:auto;padding:4px 8px' }, [['0.8', 'Lent'], ['1', 'Normal'], ['1.2', 'Rapide']].map(([v, t]) => h('option', { value: v, selected: v === '1' }, t)));
@@ -335,7 +502,7 @@ function renderGrid() {
 
 // ====================== player ======================
 let run = null, timerId = null;
-function stopTimer() { TTS.stop(); if (timerId) { clearInterval(timerId); timerId = null; } }
+function stopTimer() { TTS.stop(); stopYtClip(); if (timerId) { clearInterval(timerId); timerId = null; } }
 async function openSim(id, preview) {
   try { const row = await dbGetSim(id); showIntro(row, !!preview); }
   catch (e) { console.error(e); toast('Impossible d’ouvrir cette simulation.', true); }
@@ -363,7 +530,7 @@ function startRun(sim, idxs, mode, student, preview, noSave) {
 function tick() { if (!run) return stopTimer(); run.left--; const t = $('#timer'); if (t) { t.textContent = fmtTime(Math.max(0, run.left)); t.classList.toggle('low', run.left <= 60); } if (run.left <= 0) { stopTimer(); toast('Temps écoulé !'); finishRun(); } }
 const qOf = k => run.sim.data.questions[run.idxs[k]];
 function renderQuestion() {
-  TTS.stop();
+  TTS.stop(); stopYtClip();
   const d = run.sim.data, k = run.i, q = qOf(k), n = run.idxs.length, exam = run.mode === 'exam';
   const cats = d.categoryNames || {};
   const done = run.locked[k];
@@ -532,9 +699,9 @@ async function openEditor(id) {
   let dirty = false; const mark = () => { dirty = true; };
   const host = h('div', { class: 'card' }); const modal = h('div', { class: 'modal' }, host);
   const D = sim.data;
-  const close = () => { if (dirty && !confirm('Close without saving your changes?')) return; modal.remove(); };
+  const close = () => { stopYtClip(); TTS.stop(); if (dirty && !confirm('Close without saving your changes?')) return; modal.remove(); };
   function paint() {
-    const y = window.scrollY; const mTop = modal.scrollTop;
+    const mTop = modal.scrollTop;
     host.replaceChildren(h('div', {},
       h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, id ? 'Edit simulation' : 'New simulation'), h('span', { class: 'sp' }), h('button', { class: 'primary', onclick: save }, 'Save'), h('button', { onclick: close }, 'Close')),
       h('label', { class: 'f' }, 'Title'), h('input', { value: sim.title, oninput: e => { sim.title = e.target.value; mark(); } }),
@@ -550,17 +717,41 @@ async function openEditor(id) {
       h('h3', { style: 'margin:20px 0 6px' }, 'Reading passages (optional)'), h('div', { class: 'sub' }, 'For comprehension texts: write the text once, then link several questions to it.'),
       D.texts.map((t, i) => h('div', { class: 'qcard' }, h('div', { class: 'row' }, h('b', {}, 'Passage ' + (i + 1)), h('span', { class: 'sp' }), h('button', { class: 'small danger', onclick: () => { if (!confirm('Remove this passage? Linked questions will lose it.')) return; D.texts.splice(i, 1); D.questions.forEach(q => { if (q.textIndex === i) delete q.textIndex; else if (q.textIndex > i) q.textIndex--; }); mark(); paint(); } }, 'Remove')), h('input', { placeholder: 'Title (e.g. Société — Le télétravail)', value: t.title, oninput: e => { t.title = e.target.value; mark(); } }), h('textarea', { rows: 6, placeholder: 'Text…', value: t.content, oninput: e => { t.content = e.target.value; mark(); } }))),
       h('button', { class: 'small', onclick: () => { D.texts.push({ title: '', content: '' }); mark(); paint(); } }, '+ Passage'),
-      h('h3', { style: 'margin:20px 0 6px' }, 'Listening audios (optional)'),
-      h('div', { class: 'sub' }, 'Write a script; the student’s device reads it aloud with a French voice. Use “Name: text” lines for dialogues, and [pause 2s] for silences. Voices depend on each device (see below).'),
+      h('h3', { style: 'margin:20px 0 6px' }, 'Listening audios / YouTube (optional)'),
+      h('div', { class: 'sub' }, 'Add a YouTube clip (audio-only or video) or a text-to-speech script, then link questions to it below.'),
       D.audios.map((a, i) => audioEditor(a, i)),
-      h('button', { class: 'small', onclick: () => { D.audios.push(cleanAudio({ title: '', script: '', speakers: [{ name: 'Marie', lang: 'fr-FR', gender: 'female' }, { name: 'Paul', lang: 'fr-FR', gender: 'male' }] })); mark(); paint(); } }, '+ Audio'),
-      h('div', { class: 'sub', style: 'margin-top:6px' }, TTS.supported ? ('French voices found on this device: ' + (TTS.fr().map(v => v.name + ' (' + v.lang + ')').join(', ') || 'none — install a French voice to hear the tests')) : 'This browser cannot read text aloud.'),
+      h('div', { class: 'row', style: 'margin-top:6px' },
+        h('button', { class: 'small primary', onclick: () => { D.audios.push(cleanAudio({ type: 'youtube', title: '', videoId: '', startSeconds: 0, endSeconds: null, showVideo: false, plays: 2 })); mark(); paint(); } }, '+ YouTube audio/video'),
+        h('button', { class: 'small', onclick: () => { D.audios.push(cleanAudio({ type: 'tts', title: '', script: '', speakers: [{ name: 'Marie', lang: 'fr-FR', gender: 'female' }, { name: 'Paul', lang: 'fr-FR', gender: 'male' }] })); mark(); paint(); } }, '+ TTS script')
+      ),
       h('h3', { style: 'margin:20px 0 6px' }, 'Questions (' + D.questions.length + ')'),
       D.questions.map((q, i) => qEditor(q, i)),
       h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => { D.questions.push({ category: Object.keys(D.categoryNames)[0], prompt: '', options: ['', '', '', ''], correctIndex: 0, explanation: '' }); mark(); paint(); setTimeout(() => modal.scrollTo(0, modal.scrollHeight), 0); } }, '+ Question'), h('span', { class: 'sp' }), h('button', { class: 'primary', onclick: save }, 'Save'))));
     modal.scrollTop = mTop;
   }
   function audioEditor(a, i) {
+    if (a.type === 'youtube') {
+      const previewHost = h('div', { class: a.showVideo ? 'yt-stage' : 'yt-audio-only' });
+      return h('div', { class: 'qcard' },
+        h('div', { class: 'row' }, h('b', {}, 'Audio ' + (i + 1) + ' (YouTube)'), h('span', { class: 'sp' }), h('button', { class: 'small danger', onclick: () => { if (!confirm('Remove this audio?')) return; stopYtClip(); D.audios.splice(i, 1); D.questions.forEach(q => { if (q.audioIndex === i) delete q.audioIndex; else if (q.audioIndex > i) q.audioIndex--; }); mark(); paint(); } }, 'Remove')),
+        h('div', { class: 'cols' },
+          h('div', {}, h('label', { class: 'f' }, 'Title'), h('input', { value: a.title, placeholder: 'Ex. Extrait journal', oninput: e => { a.title = e.target.value; mark(); } })),
+          h('div', {}, h('label', { class: 'f' }, 'YouTube URL or ID'), h('input', { value: a.videoId, placeholder: 'https://youtu.be/...', oninput: e => { a.videoId = ytVid(e.target.value) || e.target.value; mark(); } })),
+          h('div', {}, h('label', { class: 'f' }, 'Start (sec or mm:ss)'), h('input', { value: a.startSeconds ? ytFmt(a.startSeconds) : '0:00', oninput: e => { const v = ytParse(e.target.value); if (!isNaN(v)) a.startSeconds = v || 0; mark(); } })),
+          h('div', {}, h('label', { class: 'f' }, 'End (optional)'), h('input', { value: a.endSeconds != null ? ytFmt(a.endSeconds) : '', placeholder: 'e.g. 1:25', oninput: e => { const v = ytParse(e.target.value); a.endSeconds = (v === null || isNaN(v)) ? null : v; mark(); } })),
+          h('div', {}, h('label', { class: 'f' }, 'Plays in exam (0 = unlimited)'), h('input', { type: 'number', min: 0, value: a.plays, oninput: e => { a.plays = Math.max(0, parseInt(e.target.value, 10) || 0); mark(); } }))
+        ),
+        h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer' },
+          h('input', { type: 'checkbox', style: 'width:auto', checked: !!a.showVideo, onchange: e => { a.showVideo = e.target.checked; mark(); paint(); } }),
+          'Show video to student (unchecked = audio only)'
+        ),
+        h('div', { class: 'row', style: 'margin-top:8px' },
+          h('button', { class: 'small primary', onclick: () => { stopYtClip(); const c = new TcfYtClip(previewHost, a, st => { if (st === 'ready') c.playFromStart(); else if (st === 'error') toast('Invalid YouTube URL/ID', true); }); activeYtClip = c; c.load(); } }, '▶ Test'),
+          h('button', { class: 'small', onclick: () => stopYtClip() }, '■ Stop')
+        ),
+        previewHost
+      );
+    }
     const spRow = (sp, j) => h('div', { class: 'oprow', style: 'flex-wrap:wrap' },
       h('input', { value: sp.name, style: 'width:110px', title: 'Speaker name (used in the script)', oninput: e => { sp.name = e.target.value; mark(); } }),
       h('select', { style: 'width:auto', onchange: e => { sp.lang = e.target.value; mark(); } }, Object.entries(ACCENTS).map(([k, v]) => h('option', { value: k, selected: k === sp.lang }, v))),
@@ -569,7 +760,7 @@ async function openEditor(id) {
       h('label', { class: 'sub' }, 'Pitch ', h('input', { type: 'number', step: '0.1', min: '0.5', max: '2', value: sp.pitch, style: 'width:70px', oninput: e => { sp.pitch = +e.target.value || 1; mark(); } })),
       h('button', { class: 'small danger', disabled: a.speakers.length <= 1, onclick: () => { a.speakers.splice(j, 1); mark(); paint(); } }, '×'));
     return h('div', { class: 'qcard' },
-      h('div', { class: 'row' }, h('b', {}, 'Audio ' + (i + 1)), h('span', { class: 'sp' }), h('button', { class: 'small danger', onclick: () => { if (!confirm('Remove this audio?')) return; D.audios.splice(i, 1); D.questions.forEach(q => { if (q.audioIndex === i) delete q.audioIndex; else if (q.audioIndex > i) q.audioIndex--; }); mark(); paint(); } }, 'Remove')),
+      h('div', { class: 'row' }, h('b', {}, 'Audio ' + (i + 1) + ' (TTS)'), h('span', { class: 'sp' }), h('button', { class: 'small danger', onclick: () => { if (!confirm('Remove this audio?')) return; D.audios.splice(i, 1); D.questions.forEach(q => { if (q.audioIndex === i) delete q.audioIndex; else if (q.audioIndex > i) q.audioIndex--; }); mark(); paint(); } }, 'Remove')),
       h('div', { class: 'cols' }, h('div', {}, h('label', { class: 'f' }, 'Title'), h('input', { value: a.title, placeholder: 'Ex. Dialogue à la gare', oninput: e => { a.title = e.target.value; mark(); } })), h('div', {}, h('label', { class: 'f' }, 'Plays allowed in exam mode (0 = unlimited)'), h('input', { type: 'number', min: 0, value: a.plays, oninput: e => { a.plays = Math.max(0, parseInt(e.target.value, 10) || 0); mark(); } }))),
       h('label', { class: 'f' }, 'Speakers (each gets a different voice when the device has several)'), a.speakers.map(spRow),
       h('button', { class: 'small', onclick: () => { a.speakers.push({ name: 'Voix ' + (a.speakers.length + 1), lang: 'fr-FR', gender: '', rate: 1, pitch: 1 }); mark(); paint(); } }, '+ Speaker'),
@@ -596,9 +787,8 @@ async function openEditor(id) {
     const problems = []; D.questions.forEach((q, i) => { const filled = q.options.filter(o => o.trim()); if (!q.prompt.trim()) problems.push('Q' + (i + 1) + ' has no text'); if (filled.length < 2) problems.push('Q' + (i + 1) + ' needs 2+ options'); if (!q.options[q.correctIndex] || !q.options[q.correctIndex].trim()) problems.push('Q' + (i + 1) + ': the correct option is empty'); });
     if (!D.questions.length) problems.push('Add at least one question');
     if (problems.length) return toast(problems.slice(0, 3).join(' · '), true);
-    // drop empty options but keep the correct index right
     const clean = deep(D); clean.questions.forEach(q => { const keep = q.options.map((o, j) => ({ o, j })).filter(x => x.o.trim()); q.correctIndex = keep.findIndex(x => x.j === q.correctIndex); q.options = keep.map(x => x.o); });
-    try { const nid = await dbSaveSim({ ...sim, id: id, data: clean, sort: id ? undefined : adminSims.length }); id = nid; dirty = false; toast('Saved.'); modal.remove(); showAdmin('sims'); }
+    try { const nid = await dbSaveSim({ ...sim, id: id, data: clean, sort: id ? undefined : adminSims.length }); id = nid; dirty = false; stopYtClip(); toast('Saved.'); modal.remove(); showAdmin('sims'); }
     catch (e) { console.error(e); toast((e.message || e) + (/relation|schema cache/i.test(e.message || '') ? ' — ' + SETUP_HINT : ''), true); }
   }
   paint(); $('#modal-host').append(modal);
