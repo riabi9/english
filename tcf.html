@@ -7,14 +7,14 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Ctext x='50' y='66' font-size='46' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'%3ETCF%3C/text%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#f5f4f3;--card:#fff;--ink:#1f1e1d;--mut:#5f5e5a;--line:#e1e0d9;--acc:#4f46e5;--acc-soft:#eef2ff;--ok:#0a7d3b;--ok-bg:#e5f4e4;--ok-line:#55bf50;--bad:#b93535;--bad-bg:#fbebeb;--bad-line:#ec7e7e;--warn:#b45309;--warn-bg:#fef3c7;--r:12px}
+:root{--bg:#f3f4f6;--card:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--acc:#4f46e5;--acc-soft:#eef2ff;--ok:#166534;--ok-bg:#dcfce7;--ok-line:#16a34a;--bad:#991b1b;--bad-bg:#fee2e2;--bad-line:#dc2626;--warn:#92400e;--warn-bg:#fef3c7;--r:14px}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171716;--card:#232322;--ink:#f1f0ec;--mut:#aaa9a2;--line:#3a3a37;--acc:#818cf8;--acc-soft:#2a2c4a;--ok:#6fd49a;--ok-bg:#1c3326;--ok-line:#2f7d4d;--bad:#f08a8a;--bad-bg:#3a2020;--bad-line:#8a3a3a;--warn:#f5c36b;--warn-bg:#3a2e14}}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;min-height:100vh}
-.wrap{max-width:1040px;margin:0 auto;padding:16px}
-header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-h1{font-size:24px;margin:0}
+body{font-family:'Inter',system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;min-height:100vh}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em}
 .sub{color:var(--mut);font-size:14px;margin:2px 0 0}
 button,.btn{font:inherit;font-size:14px;padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 button:hover,.btn:hover{background:var(--acc-soft)}
@@ -25,7 +25,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 input,select,textarea{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
 textarea{resize:vertical;min-height:60px}
 label.f{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin:10px 0 4px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;align-items:center}
 .chip{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px;cursor:pointer}
@@ -170,7 +170,7 @@ function extractLiteral(src, name) {
 }
 function evalLiteral(lit) { return (new Function('"use strict"; return (' + lit + ');'))(); }
 function normalizeData(raw) {
-  const warnings = [], out = { texts: [], audios: [], categoryNames: {}, questions: [] };
+  const warnings = [], out = { texts: [], audios: [], categoryNames: {}, questions: [], autoStart: !!(raw && raw.autoStart), instruction: String((raw && raw.instruction) || '') };
   if (!raw || !Array.isArray(raw.questions)) return { data: out, warnings: ['No "questions" list found.'] };
   (Array.isArray(raw.audios) ? raw.audios : []).forEach(a => out.audios.push(cleanAudio(a)));
   (Array.isArray(raw.texts) ? raw.texts : []).forEach(t => out.texts.push({ title: String(t.title || ''), content: String(t.content || '') }));
@@ -394,7 +394,21 @@ const TTS = {
 };
 TTS.load();
 
-function ytAudioPanel(a, idx) {
+function speakInstruction(text, onDone) {
+  if (!text || !TTS.supported) { onDone && onDone(); return; }
+  TTS.stop();
+  const tok = ++TTS.token;
+  const u = new SpeechSynthesisUtterance(text);
+  const fr = TTS.fr().slice().sort((a, b) => TTS.score(b) - TTS.score(a));
+  u.lang = 'fr-FR';
+  if (fr[0]) u.voice = fr[0];
+  let done = false;
+  const fin = () => { if (done || tok !== TTS.token) return; done = true; onDone && onDone(); };
+  u.onend = fin; u.onerror = fin;
+  speechSynthesis.speak(u);
+}
+
+function ytAudioPanel(a, idx, autoRef) {
   const exam = run.mode === 'exam';
   const limit = exam && a.plays > 0 ? a.plays : 0;
   run.plays = run.plays || {};
@@ -404,7 +418,14 @@ function ytAudioPanel(a, idx) {
   const info = h('span', { class: 'sub' });
   const stage = h('div', { class: a.showVideo ? 'yt-stage' : 'yt-audio-only' });
 
-  let playing = false;
+  let playing = false, ready = false, wantAuto = false;
+  const triggerPlay = () => {
+    if (playing || (limit && used() >= limit)) return;
+    run.plays[idx] = used() + 1;
+    clip.playFromStart();
+  };
+  if (autoRef) autoRef.start = () => { if (ready) triggerPlay(); else wantAuto = true; };
+
   const paint = (st, msg) => {
     playing = st === 'playing';
     const left = limit ? limit - used() : null;
@@ -412,6 +433,10 @@ function ytAudioPanel(a, idx) {
       btn.textContent = 'Indisponible'; btn.disabled = true;
       info.textContent = msg || 'Erreur audio';
       return;
+    }
+    if (st === 'ready') {
+      ready = true;
+      if (wantAuto) { wantAuto = false; triggerPlay(); }
     }
     btn.textContent = playing ? '■ Arrêter' : (used() ? '▶ Réécouter' : '▶ Écouter');
     btn.disabled = !playing && left !== null && left <= 0;
@@ -425,9 +450,7 @@ function ytAudioPanel(a, idx) {
 
   btn.addEventListener('click', () => {
     if (playing) { clip.pause(); paint('paused'); return; }
-    if (limit && used() >= limit) return;
-    run.plays[idx] = used() + 1;
-    clip.playFromStart();
+    triggerPlay();
   });
 
   return h('div', { class: 'reading', style: 'white-space:normal' },
@@ -439,19 +462,21 @@ function ytAudioPanel(a, idx) {
   );
 }
 
-function audioPanel(a, idx, q) {
-  if (a.type === 'youtube' || a.videoId) return ytAudioPanel(a, idx);
+function audioPanel(a, idx, q, autoRef) {
+  if (a.type === 'youtube' || a.videoId) return ytAudioPanel(a, idx, autoRef);
   const exam = run.mode === 'exam'; const limit = exam && a.plays > 0 ? a.plays : 0; run.plays = run.plays || {};
   const used = () => run.plays[idx] || 0;
   const btn = h('button', { class: 'primary' }), info = h('span', { class: 'sub' }), speed = h('select', { style: 'width:auto;padding:4px 8px' }, [['0.8', 'Lent'], ['1', 'Normal'], ['1.2', 'Rapide']].map(([v, t]) => h('option', { value: v, selected: v === '1' }, t)));
   const paint = st => { const left = limit ? limit - used() : null; btn.textContent = st === 'playing' ? '■ Arrêter' : (used() ? '▶ Réécouter' : '▶ Écouter'); btn.disabled = st !== 'playing' && left !== null && left <= 0; info.textContent = limit ? 'Écoutes restantes : ' + Math.max(0, limit - used()) : ''; };
-  btn.addEventListener('click', () => {
+  const triggerPlay = () => {
     if (TTS.current) { TTS.stop(); return; }
     if (!TTS.supported) return toast('Ton navigateur ne peut pas lire l\u2019audio.', true);
     if (limit && used() >= limit) return;
     run.plays[idx] = used() + 1; paint('playing');
     TTS.play(a, { rateMul: exam ? 1 : +speed.value }, st => paint(st));
-  });
+  };
+  if (autoRef) autoRef.start = () => { if (!TTS.current) triggerPlay(); };
+  btn.addEventListener('click', triggerPlay);
   paint('idle');
   const noVoice = TTS.supported && TTS.voices.length && !TTS.fr().length;
   const done = !exam && run.locked[run.i];
@@ -539,7 +564,8 @@ function renderQuestion() {
   parts.push(h('div', { class: 'bar', style: 'margin-bottom:14px' }, h('i', { style: 'width:' + Math.round((k + 1) / n * 100) + '%' })));
   if (exam && n > 1) parts.push(h('div', { class: 'nav' }, run.idxs.map((_, j) => h('button', { class: (j === k ? 'cur' : run.answers[j] !== null ? 'done' : ''), onclick: () => { run.i = j; renderQuestion(); } }, j + 1))));
   if (q.textIndex !== undefined && d.texts[q.textIndex]) { const t = d.texts[q.textIndex]; parts.push(h('div', { class: 'reading' }, t.title ? h('b', { class: 't' }, t.title) : null, t.content)); }
-  if (q.audioIndex !== undefined && d.audios && d.audios[q.audioIndex]) parts.push(audioPanel(d.audios[q.audioIndex], q.audioIndex, q));
+  const autoRef = {};
+  if (q.audioIndex !== undefined && d.audios && d.audios[q.audioIndex]) parts.push(audioPanel(d.audios[q.audioIndex], q.audioIndex, q, autoRef));
   parts.push(h('p', { class: 'qtext' }, q.prompt));
   const opts = h('div', { class: 'opts' }, q.options.map((o, i) => {
     let cls = 'opt';
@@ -556,6 +582,9 @@ function renderQuestion() {
     (exam || done) ? h('button', { class: 'primary', onclick: () => { if (last) { if (exam && run.answers.includes(null) && !confirm('Certaines questions n’ont pas de réponse. Terminer quand même ?')) return; finishRun(); } else { run.i++; renderQuestion(); } } }, last ? 'Terminer' : 'Suivant') : null,
     h('button', { class: 'small', onclick: () => { if (confirm('Quitter cette simulation ? Ta progression sera perdue.')) { stopTimer(); run = null; run0(); } } }, 'Quitter')));
   setView(h('div', { class: 'player card' }, parts));
+  const startAudio = () => { if (d.autoStart && autoRef.start) autoRef.start(); };
+  if (d.instruction && !done) speakInstruction(d.instruction, startAudio);
+  else if (!done) startAudio();
 }
 function run0() { state.admin && run === null && $('#admin-btn').classList.contains('hidden') ? showAdmin() : (run && run.preview ? showAdmin() : showLibrary()); }
 function score() { let s = 0; run.idxs.forEach((_, k) => { if (run.answers[k] === qOf(k).correctIndex) s++; }); return s; }
@@ -711,6 +740,12 @@ async function openEditor(id) {
         h('div', {}, h('label', { class: 'f' }, 'Timer (min, exam mode)'), h('input', { type: 'number', min: 0, value: sim.minutes, oninput: e => { sim.minutes = +e.target.value || 0; mark(); } })),
         h('div', {}, h('label', { class: 'f' }, 'Status'), h('select', { onchange: e => { sim.published = e.target.value === '1'; mark(); } }, h('option', { value: '0', selected: !sim.published }, 'Draft'), h('option', { value: '1', selected: sim.published }, 'Published')))),
       h('label', { class: 'f' }, 'Description (shown on the card)'), h('input', { value: sim.description, oninput: e => { sim.description = e.target.value; mark(); } }),
+      h('label', { class: 'f' }, 'Generic instruction (read aloud before each question, optional)'),
+      h('input', { value: D.instruction || '', placeholder: 'Ex. Écoutez le document sonore et répondez à la question.', oninput: e => { D.instruction = e.target.value; mark(); } }),
+      h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer' },
+        h('input', { type: 'checkbox', style: 'width:auto', checked: !!D.autoStart, onchange: e => { D.autoStart = e.target.checked; mark(); } }),
+        'Auto-start audio/video on each question'
+      ),
       h('h3', { style: 'margin:20px 0 6px' }, 'Categories'), h('div', { class: 'sub' }, 'Used for the score breakdown at the end.'),
       h('div', {}, Object.entries(D.categoryNames).map(([k, v]) => h('div', { class: 'oprow' }, h('code', { style: 'min-width:90px' }, k), h('input', { value: v, oninput: e => { D.categoryNames[k] = e.target.value; mark(); } }), h('button', { class: 'small danger', onclick: () => { if (D.questions.some(q => q.category === k)) return toast('This category is still used by a question.', true); delete D.categoryNames[k]; mark(); paint(); } }, '×')))),
       h('button', { class: 'small', onclick: () => { const nm = (prompt('New category name (e.g. Subjonctif):') || '').trim(); if (!nm) return; const key = nm.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'cat' + Date.now(); D.categoryNames[key] = nm; mark(); paint(); } }, '+ Category'),
