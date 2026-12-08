@@ -92,6 +92,9 @@ body.sect-mode #sect-bar{display:flex}
 .reading b.t{display:block;font-size:12px;color:var(--mut);margin-bottom:6px}
 .q-def{background:var(--acc-soft);border:1px solid #c7d2fe;color:#312e81;border-radius:12px;padding:9px 13px;font-size:13.5px;margin:0 0 14px}
 .q-def b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:#4f46e5;margin-bottom:2px}
+.q-spoken{background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d;border-radius:12px;padding:10px 13px;font-size:14px;margin:0 0 14px}
+.q-spoken .q-sp-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.q-spoken b{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:#15803d}
 .qtext{font-size:17px;font-weight:600;margin:0 0 14px}
 .opts{display:flex;flex-direction:column;gap:8px}
 .opt{text-align:left;width:100%;padding:11px 14px;font-size:15px;border-width:1.5px}
@@ -253,7 +256,9 @@ function normalizeData(raw) {
   const cn = raw.categoryNames && typeof raw.categoryNames === 'object' ? raw.categoryNames : {};
   raw.questions.forEach((q, i) => {
     const n = i + 1;
-    if (!q || typeof q.prompt !== 'string' || !q.prompt.trim()) { warnings.push(`Question ${n} skipped: no text.`); return; }
+    const isTtsQuestion = !!(q && q.isTtsQuestion);
+    const ttsText = String((q && (q.ttsText || q.prompt)) || '').trim();
+    if (!q || (!q.prompt || !q.prompt.trim()) && !ttsText) { warnings.push(`Question ${n} skipped: no text.`); return; }
     const options = Array.isArray(q.options) ? q.options.map(o => String(o)) : [];
     if (options.length < 2) { warnings.push(`Question ${n} skipped: needs at least 2 options.`); return; }
     const ci = Number(q.correctIndex);
@@ -265,7 +270,11 @@ function normalizeData(raw) {
       definition: String(q.definition || ''),
       instruction: String(q.instruction || ''),
       delaySec: q.delaySec !== undefined && q.delaySec !== '' && q.delaySec !== null ? Math.max(0, Math.min(60, parseInt(q.delaySec, 10) || 0)) : null,
-      prompt: q.prompt,
+      prompt: (q.prompt && q.prompt.trim()) ? q.prompt : ttsText,
+      isTtsQuestion,
+      ttsText: String(q.ttsText || ''),
+      ttsLang: ACCENTS[q.ttsLang] ? q.ttsLang : 'fr-FR',
+      ttsRate: Math.min(1.5, Math.max(.5, +q.ttsRate || 1)),
       options,
       correctIndex: ci,
       explanation: String(q.explanation || '')
@@ -461,18 +470,26 @@ const TTS = {
     return out;
   },
   stop() { this.token++; if (this.supported) { try { speechSynthesis.cancel(); } catch (e) { } } if (this.current) { const c = this.current; this.current = null; c.onstate && c.onstate('idle'); } },
-  speakOnce(text, lang, rate, done) {
+  speakOnce(text, lang, rate, done, onstate) {
     this.stop();
     text = String(text || '').trim();
-    if (!this.supported || !text) { done && done(); return; }
+    if (!this.supported || !text) { onstate && onstate('idle'); done && done(); return; }
     const tok = ++this.token;
+    const ctl = { onstate: st => { if (st === 'idle') onstate && onstate('idle'); } };
+    this.current = ctl;
+    onstate && onstate('playing');
     const cand = this.fr().slice().sort((a, b) => this.score(b) - this.score(a));
     const v = cand.find(x => x.lang.replace('_', '-').toLowerCase() === String(lang).toLowerCase()) || cand[0] || null;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang || 'fr-FR'; if (v) u.voice = v;
     u.rate = Math.min(2, Math.max(.4, rate || 1));
     let fin = false;
-    const end = () => { if (fin) return; fin = true; setTimeout(() => { if (tok === this.token) done && done(); }, 250); };
+    const end = () => {
+      if (fin) return; fin = true;
+      if (this.current === ctl) this.current = null;
+      onstate && onstate('idle');
+      setTimeout(() => { if (tok === this.token) done && done(); }, 250);
+    };
     u.onend = end; u.onerror = end;
     setTimeout(() => { if (tok === this.token) { speechSynthesis.speak(u); setTimeout(end, Math.max(4000, text.length * 110 / (rate || 1) + 3000)); } }, 60);
   },
@@ -495,7 +512,7 @@ const TTS = {
 };
 TTS.load();
 
-function ytAudioPanel(a, idx) {
+function ytAudioPanel(a, idx, onEnded) {
   const exam = run.mode === 'exam';
   const limit = exam && a.plays > 0 ? a.plays : 0;
   run.plays = run.plays || {};
@@ -507,6 +524,7 @@ function ytAudioPanel(a, idx) {
 
   let playing = false, isReady = false, wantAuto = false;
   const paint = (st, msg) => {
+    const wasPlaying = playing;
     playing = st === 'playing';
     const left = limit ? limit - used() : null;
     if (st === 'error') {
@@ -518,6 +536,7 @@ function ytAudioPanel(a, idx) {
     btn.disabled = !playing && left !== null && left <= 0;
     info.textContent = limit ? 'Écoutes restantes : ' + Math.max(0, limit - used()) : '';
     if (st === 'ready') { isReady = true; if (wantAuto) { wantAuto = false; startNow(); } }
+    if (st === 'ended' && wasPlaying && onEnded) onEnded();
   };
 
   const startNow = () => {
@@ -549,8 +568,8 @@ function ytAudioPanel(a, idx) {
   return panel;
 }
 
-function audioPanel(a, idx, q) {
-  if (a.type === 'youtube' || a.videoId) return ytAudioPanel(a, idx);
+function audioPanel(a, idx, q, onEnded) {
+  if (a.type === 'youtube' || a.videoId) return ytAudioPanel(a, idx, onEnded);
   const exam = run.mode === 'exam'; const limit = exam && a.plays > 0 ? a.plays : 0; run.plays = run.plays || {};
   const used = () => run.plays[idx] || 0;
   const btn = h('button', { class: 'primary' }), info = h('span', { class: 'sub' }), speed = h('select', { style: 'width:auto;padding:4px 8px' }, [['0.8', 'Lent'], ['1', 'Normal'], ['1.2', 'Rapide']].map(([v, t]) => h('option', { value: v, selected: v === '1' }, t)));
@@ -560,7 +579,7 @@ function audioPanel(a, idx, q) {
     if (!TTS.supported) return toast('Ton navigateur ne peut pas lire l\u2019audio.', true);
     if (limit && used() >= limit) return;
     run.plays[idx] = used() + 1; paint('playing');
-    TTS.play(a, { rateMul: exam ? 1 : +speed.value }, st => paint(st));
+    TTS.play(a, { rateMul: exam ? 1 : +speed.value }, st => { paint(st); if (st === 'idle' && onEnded) onEnded(); });
   };
   btn.addEventListener('click', () => {
     if (TTS.current) { TTS.stop(); return; }
@@ -578,11 +597,33 @@ function audioPanel(a, idx, q) {
   return panel;
 }
 
-// Per-question delay + spoken instruction + immediate auto-start (never replayed on answer click)
+function ttsQuestionBox(q) {
+  const spokenText = String((q.ttsText || q.prompt) || '').trim();
+  const lang = q.ttsLang || 'fr-FR';
+  const rate = q.ttsRate || 1;
+  const btn = h('button', { class: 'small primary', type: 'button' }, '🔊 Lire la question');
+  const readNow = () => {
+    if (!TTS.supported || !spokenText) return;
+    btn.textContent = '■ En cours…';
+    TTS.speakOnce(spokenText, lang, rate, null, st => { if (st !== 'playing') btn.textContent = '🔊 Lire la question'; });
+  };
+  btn.addEventListener('click', () => {
+    if (TTS.current) { TTS.stop(); btn.textContent = '🔊 Lire la question'; return; }
+    readNow();
+  });
+  const box = h('div', { class: 'q-spoken' },
+    h('div', { class: 'q-sp-top' }, h('b', {}, 'Question orale (TTS)'), btn),
+    h('div', {}, q.prompt || spokenText)
+  );
+  box.readNow = readNow;
+  return box;
+}
+
+// Per-question delay + spoken instruction + immediate auto-start (+ TTS question after audio finishes)
 let delayTimerId = null;
 function clearDelayTimer() { if (delayTimerId) { clearTimeout(delayTimerId); delayTimerId = null; } }
 
-function autoFlow(q, panel) {
+function autoFlow(q, panel, ttsBox) {
   clearDelayTimer();
   const k = run.i;
   run.auto = run.auto || {};
@@ -595,9 +636,18 @@ function autoFlow(q, panel) {
   const instructionText = String((q.instruction || '').trim() || (st.intro || '').trim());
   const wantIntro = !!instructionText && (st.introMode !== 'audio' || panel);
 
+  const readTtsQuestion = () => {
+    if (!run || run.i !== k) return;
+    if (q.isTtsQuestion && ttsBox && ttsBox.readNow) ttsBox.readNow();
+  };
+
   const launchAudio = () => {
     if (!run || run.i !== k) return;
-    if (shouldAutoAudio && panel && panel.startAuto) panel.startAuto();
+    if (shouldAutoAudio && panel && panel.startAuto) {
+      panel.startAuto();
+    } else if (q.isTtsQuestion) {
+      readTtsQuestion();
+    }
   };
 
   const afterDelay = () => {
@@ -605,6 +655,13 @@ function autoFlow(q, panel) {
     if (wantIntro) TTS.speakOnce(instructionText, st.introLang || 'fr-FR', st.introRate || 1, launchAudio);
     else launchAudio();
   };
+
+  if (panel && q.isTtsQuestion) {
+    panel.onClipFinished = () => {
+      if (!run || run.i !== k) return;
+      readTtsQuestion();
+    };
+  }
 
   const delaySec = (q.delaySec !== null && q.delaySec !== undefined) ? Math.max(0, +q.delaySec || 0) : (st.qDelaySec || 0);
   if (delaySec > 0) {
@@ -758,8 +815,15 @@ function renderQuestion() {
   if (q.definition) parts.push(h('div', { class: 'q-def' }, h('b', {}, 'Consigne de la question'), q.definition));
   if (q.textIndex !== undefined && d.texts[q.textIndex]) { const t = d.texts[q.textIndex]; parts.push(h('div', { class: 'reading' }, t.title ? h('b', { class: 't' }, t.title) : null, t.content)); }
   let panel = null;
-  if (q.audioIndex !== undefined && d.audios && d.audios[q.audioIndex]) { panel = audioPanel(d.audios[q.audioIndex], q.audioIndex, q); parts.push(panel); }
-  parts.push(h('p', { class: 'qtext' }, q.prompt));
+  const onAudioDone = () => { if (panel && panel.onClipFinished) panel.onClipFinished(); };
+  if (q.audioIndex !== undefined && d.audios && d.audios[q.audioIndex]) { panel = audioPanel(d.audios[q.audioIndex], q.audioIndex, q, onAudioDone); parts.push(panel); }
+  let ttsBox = null;
+  if (q.isTtsQuestion) {
+    ttsBox = ttsQuestionBox(q);
+    parts.push(ttsBox);
+  } else {
+    parts.push(h('p', { class: 'qtext' }, q.prompt));
+  }
   const opts = h('div', { class: 'opts' }, q.options.map((o, i) => {
     let cls = 'opt';
     if (exam) { if (run.answers[k] === i) cls += ' sel'; }
@@ -775,7 +839,7 @@ function renderQuestion() {
     (exam || done) ? h('button', { class: 'primary', onclick: () => { if (last) { if (exam && run.answers.includes(null) && !confirm('Certaines questions n’ont pas de réponse. Terminer quand même ?')) return; finishRun(); } else { run.i++; renderQuestion(); } } }, last ? 'Terminer' : 'Suivant') : null,
     h('button', { class: 'small', onclick: () => { if (confirm('Quitter cette simulation ? Ta progression sera perdue.')) { stopTimer(); run = null; state.admin ? showAdmin() : showSection(); } } }, 'Quitter')));
   setView(h('div', { class: 'player card' }, parts));
-  autoFlow(q, panel);
+  autoFlow(q, panel, ttsBox);
 }
 function score() { let s = 0; run.idxs.forEach((_, k) => { if (run.answers[k] === qOf(k).correctIndex) s++; }); return s; }
 function pick(i) {
@@ -914,6 +978,14 @@ async function saveQueue() {
 
 // ---- editor ----
 function blank() { return { id: null, title: '', skill: 'grammar', level: '', description: '', minutes: 0, published: false, data: { texts: [], audios: [], categoryNames: { general: 'Général' }, questions: [], settings: cleanSettings({}) } }; }
+function makeBlankQuestion(D, afterAudioIdx) {
+  const q = { category: Object.keys(D.categoryNames)[0], definition: '', instruction: '', delaySec: null, prompt: '', isTtsQuestion: false, ttsText: '', ttsLang: 'fr-FR', ttsRate: 1, options: ['', '', '', ''], correctIndex: 0, explanation: '' };
+  if (typeof afterAudioIdx === 'number' && D.audios[afterAudioIdx]) {
+    q.audioIndex = afterAudioIdx;
+    q.isTtsQuestion = true;
+  }
+  return q;
+}
 async function openEditor(id) {
   let sim; try { sim = id ? deep(await dbGetSim(id)) : blank(); } catch (e) { return toast(e.message, true); }
   sim.data = sim.data || {}; sim.data.texts = sim.data.texts || []; sim.data.audios = (sim.data.audios || []).map(cleanAudio); sim.data.categoryNames = sim.data.categoryNames || {}; sim.data.questions = sim.data.questions || [];
@@ -950,7 +1022,7 @@ async function openEditor(id) {
       D.texts.map((t, i) => h('div', { class: 'qcard' }, h('div', { class: 'row' }, h('b', {}, 'Passage ' + (i + 1)), h('span', { class: 'sp' }), h('button', { class: 'small danger', onclick: () => { if (!confirm('Remove this passage? Linked questions will lose it.')) return; D.texts.splice(i, 1); D.questions.forEach(q => { if (q.textIndex === i) delete q.textIndex; else if (q.textIndex > i) q.textIndex--; }); mark(); paint(); } }, 'Remove')), h('input', { placeholder: 'Title (e.g. Société — Le télétravail)', value: t.title, oninput: e => { t.title = e.target.value; mark(); } }), h('textarea', { rows: 6, placeholder: 'Text…', value: t.content, oninput: e => { t.content = e.target.value; mark(); } }))),
       h('button', { class: 'small', onclick: () => { D.texts.push({ title: '', content: '' }); mark(); paint(); } }, '+ Passage'),
       h('h3', { style: 'margin:20px 0 6px' }, 'Listening audios / YouTube (optional)'),
-      h('div', { class: 'sub' }, 'Add a YouTube clip (audio-only or video) or a text-to-speech script, then link questions to it below.'),
+      h('div', { class: 'sub' }, 'Add a YouTube clip (audio-only or video) or a text-to-speech script, then link questions or add a TTS question right after audio.'),
       D.audios.map((a, i) => audioEditor(a, i)),
       h('div', { class: 'row', style: 'margin-top:6px' },
         h('button', { class: 'small primary', onclick: () => { D.audios.push(cleanAudio({ type: 'youtube', title: '', videoId: '', startSeconds: 0, endSeconds: null, showVideo: false, plays: 2, autoStart: true })); mark(); paint(); } }, '+ YouTube audio/video'),
@@ -958,17 +1030,22 @@ async function openEditor(id) {
       ),
       h('h3', { style: 'margin:20px 0 6px' }, 'Questions (' + D.questions.length + ')'),
       D.questions.map((q, i) => qEditor(q, i)),
-      h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => { D.questions.push({ category: Object.keys(D.categoryNames)[0], definition: '', instruction: '', delaySec: null, prompt: '', options: ['', '', '', ''], correctIndex: 0, explanation: '' }); mark(); paint(); setTimeout(() => modal.scrollTo(0, modal.scrollHeight), 0); } }, '+ Question'), h('span', { class: 'sp' }), h('button', { class: 'primary', onclick: save }, 'Save'))));
+      h('div', { class: 'row' },
+        h('button', { class: 'primary', onclick: () => { D.questions.push(makeBlankQuestion(D)); mark(); paint(); setTimeout(() => modal.scrollTo(0, modal.scrollHeight), 0); } }, '+ Question'),
+        D.audios.length ? h('button', { onclick: () => { D.questions.push(makeBlankQuestion(D, D.audios.length - 1)); mark(); paint(); setTimeout(() => modal.scrollTo(0, modal.scrollHeight), 0); } }, '+ TTS Question after Audio ' + D.audios.length) : null,
+        h('span', { class: 'sp' }),
+        h('button', { class: 'primary', onclick: save }, 'Save'))));
     modal.scrollTop = mTop;
   }
   const autoBox = a => h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:8px;cursor:pointer' },
     h('input', { type: 'checkbox', style: 'width:auto', checked: !!a.autoStart, onchange: e => { a.autoStart = e.target.checked; mark(); } }),
     'Start automatically when the question opens (after the spoken instruction)');
   function audioEditor(a, i) {
+    const addAfterAudioBtn = h('button', { class: 'small primary', onclick: () => { D.questions.push(makeBlankQuestion(D, i)); mark(); paint(); setTimeout(() => modal.scrollTo(0, modal.scrollHeight), 0); } }, '+ TTS Question after this audio');
     if (a.type === 'youtube') {
       const previewHost = h('div', { class: a.showVideo ? 'yt-stage' : 'yt-audio-only' });
       return h('div', { class: 'qcard' },
-        h('div', { class: 'row' }, h('b', {}, 'Audio ' + (i + 1) + ' (YouTube)'), h('span', { class: 'sp' }), h('button', { class: 'small danger', onclick: () => { if (!confirm('Remove this audio?')) return; stopYtClip(); D.audios.splice(i, 1); D.questions.forEach(q => { if (q.audioIndex === i) delete q.audioIndex; else if (q.audioIndex > i) q.audioIndex--; }); mark(); paint(); } }, 'Remove')),
+        h('div', { class: 'row' }, h('b', {}, 'Audio ' + (i + 1) + ' (YouTube)'), h('span', { class: 'sp' }), addAfterAudioBtn, h('button', { class: 'small danger', onclick: () => { if (!confirm('Remove this audio?')) return; stopYtClip(); D.audios.splice(i, 1); D.questions.forEach(q => { if (q.audioIndex === i) delete q.audioIndex; else if (q.audioIndex > i) q.audioIndex--; }); mark(); paint(); } }, 'Remove')),
         h('div', { class: 'cols' },
           h('div', {}, h('label', { class: 'f' }, 'Title'), h('input', { value: a.title, placeholder: 'Ex. Extrait journal', oninput: e => { a.title = e.target.value; mark(); } })),
           h('div', {}, h('label', { class: 'f' }, 'YouTube URL or ID'), h('input', { value: a.videoId, placeholder: 'https://youtu.be/...', oninput: e => { a.videoId = ytVid(e.target.value) || e.target.value; mark(); } })),
@@ -996,7 +1073,7 @@ async function openEditor(id) {
       h('label', { class: 'sub' }, 'Pitch ', h('input', { type: 'number', step: '0.1', min: '0.5', max: '2', value: sp.pitch, style: 'width:70px', oninput: e => { sp.pitch = +e.target.value || 1; mark(); } })),
       h('button', { class: 'small danger', disabled: a.speakers.length <= 1, onclick: () => { a.speakers.splice(j, 1); mark(); paint(); } }, '×'));
     return h('div', { class: 'qcard' },
-      h('div', { class: 'row' }, h('b', {}, 'Audio ' + (i + 1) + ' (TTS)'), h('span', { class: 'sp' }), h('button', { class: 'small danger', onclick: () => { if (!confirm('Remove this audio?')) return; D.audios.splice(i, 1); D.questions.forEach(q => { if (q.audioIndex === i) delete q.audioIndex; else if (q.audioIndex > i) q.audioIndex--; }); mark(); paint(); } }, 'Remove')),
+      h('div', { class: 'row' }, h('b', {}, 'Audio ' + (i + 1) + ' (TTS)'), h('span', { class: 'sp' }), addAfterAudioBtn, h('button', { class: 'small danger', onclick: () => { if (!confirm('Remove this audio?')) return; D.audios.splice(i, 1); D.questions.forEach(q => { if (q.audioIndex === i) delete q.audioIndex; else if (q.audioIndex > i) q.audioIndex--; }); mark(); paint(); } }, 'Remove')),
       h('div', { class: 'cols' }, h('div', {}, h('label', { class: 'f' }, 'Title'), h('input', { value: a.title, placeholder: 'Ex. Dialogue à la gare', oninput: e => { a.title = e.target.value; mark(); } })), h('div', {}, h('label', { class: 'f' }, 'Plays allowed in exam mode (0 = unlimited)'), h('input', { type: 'number', min: 0, value: a.plays, oninput: e => { a.plays = Math.max(0, parseInt(e.target.value, 10) || 0); mark(); } }))),
       h('label', { class: 'f' }, 'Speakers (each gets a different voice when the device has several)'), a.speakers.map(spRow),
       h('button', { class: 'small', onclick: () => { a.speakers.push({ name: 'Voix ' + (a.speakers.length + 1), lang: 'fr-FR', gender: '', rate: 1, pitch: 1 }); mark(); paint(); } }, '+ Speaker'),
@@ -1016,7 +1093,20 @@ async function openEditor(id) {
         h('div', {}, h('label', { class: 'f' }, 'Question definition / brief (shown on portal)'), h('input', { value: q.definition || '', placeholder: 'Ex. Dialogue court — Comprendre le lieu', oninput: e => { q.definition = e.target.value; mark(); } })),
         h('div', {}, h('label', { class: 'f' }, 'Spoken instruction override (optional)'), h('input', { value: q.instruction || '', placeholder: 'Uses simulation default if empty', oninput: e => { q.instruction = e.target.value; mark(); } })),
         h('div', {}, h('label', { class: 'f' }, 'Wait before start (sec, blank = default)'), h('input', { type: 'number', min: 0, max: 60, value: q.delaySec === null || q.delaySec === undefined ? '' : q.delaySec, placeholder: String(D.settings.qDelaySec || 0), oninput: e => { const raw = e.target.value.trim(); q.delaySec = raw === '' ? null : Math.max(0, Math.min(60, parseInt(raw, 10) || 0)); mark(); } }))),
-      h('label', { class: 'f' }, 'Question'), h('textarea', { rows: 2, value: q.prompt, oninput: e => { q.prompt = e.target.value; mark(); } }),
+      h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer' },
+        h('input', { type: 'checkbox', style: 'width:auto', checked: !!q.isTtsQuestion, onchange: e => { q.isTtsQuestion = e.target.checked; mark(); paint(); } }),
+        'Read question aloud with TTS automatically (after audio finishes)'
+      ),
+      q.isTtsQuestion ? h('div', { class: 'qcard', style: 'margin-top:8px' },
+        h('label', { class: 'f' }, 'Spoken TTS question text (if blank, uses Question text below)'),
+        h('textarea', { rows: 2, placeholder: 'Ex. Où se déroule cette conversation ?', value: q.ttsText || '', oninput: e => { q.ttsText = e.target.value; mark(); } }),
+        h('div', { class: 'cols' },
+          h('div', {}, h('label', { class: 'f' }, 'TTS Accent'), h('select', { onchange: e => { q.ttsLang = e.target.value; mark(); } }, Object.entries(ACCENTS).map(([k, v]) => h('option', { value: k, selected: k === (q.ttsLang || 'fr-FR') }, v)))),
+          h('div', {}, h('label', { class: 'f' }, 'TTS Speed'), h('input', { type: 'number', step: '0.1', min: '0.5', max: '1.5', value: q.ttsRate || 1, oninput: e => { q.ttsRate = +e.target.value || 1; mark(); } }))
+        ),
+        h('button', { class: 'small primary', style: 'margin-top:8px', type: 'button', onclick: () => { if (!TTS.supported) return toast('This browser cannot read text aloud.', true); const txt = String((q.ttsText || q.prompt) || '').trim(); if (!txt) return toast('Enter TTS question text first.', true); TTS.speakOnce(txt, q.ttsLang || 'fr-FR', q.ttsRate || 1); } }, '▶ Test TTS question')
+      ) : null,
+      h('label', { class: 'f' }, 'Question text (shown with options)'), h('textarea', { rows: 2, value: q.prompt, oninput: e => { q.prompt = e.target.value; if (q.isTtsQuestion && !q.ttsText) q.ttsText = e.target.value; mark(); } }),
       h('label', { class: 'f' }, 'Options (select the correct one)'),
       q.options.map((o, j) => h('div', { class: 'oprow' }, h('input', { type: 'radio', name: 'c' + i + '_' + Math.random(), checked: q.correctIndex === j, onchange: () => { q.correctIndex = j; mark(); } }), h('input', { value: o, oninput: e => { q.options[j] = e.target.value; mark(); } }),
         h('button', { class: 'small danger', disabled: q.options.length <= 2, onclick: () => { q.options.splice(j, 1); if (q.correctIndex === j) q.correctIndex = 0; else if (q.correctIndex > j) q.correctIndex--; mark(); paint(); } }, '×'))),
@@ -1025,10 +1115,10 @@ async function openEditor(id) {
   }
   async function save() {
     if (!sim.title.trim()) return toast('Give the simulation a title.', true);
-    const problems = []; D.questions.forEach((q, i) => { const filled = q.options.filter(o => o.trim()); if (!q.prompt.trim()) problems.push('Q' + (i + 1) + ' has no text'); if (filled.length < 2) problems.push('Q' + (i + 1) + ' needs 2+ options'); if (!q.options[q.correctIndex] || !q.options[q.correctIndex].trim()) problems.push('Q' + (i + 1) + ': the correct option is empty'); });
+    const problems = []; D.questions.forEach((q, i) => { const filled = q.options.filter(o => o.trim()); const effectivePrompt = (q.prompt || q.ttsText || '').trim(); if (!effectivePrompt) problems.push('Q' + (i + 1) + ' has no text'); if (filled.length < 2) problems.push('Q' + (i + 1) + ' needs 2+ options'); if (!q.options[q.correctIndex] || !q.options[q.correctIndex].trim()) problems.push('Q' + (i + 1) + ': the correct option is empty'); });
     if (!D.questions.length) problems.push('Add at least one question');
     if (problems.length) return toast(problems.slice(0, 3).join(' · '), true);
-    const clean = deep(D); clean.questions.forEach(q => { const keep = q.options.map((o, j) => ({ o, j })).filter(x => x.o.trim()); q.correctIndex = keep.findIndex(x => x.j === q.correctIndex); q.options = keep.map(x => x.o); });
+    const clean = deep(D); clean.questions.forEach(q => { if (!(q.prompt || '').trim() && (q.ttsText || '').trim()) q.prompt = q.ttsText.trim(); const keep = q.options.map((o, j) => ({ o, j })).filter(x => x.o.trim()); q.correctIndex = keep.findIndex(x => x.j === q.correctIndex); q.options = keep.map(x => x.o); });
     try { const nid = await dbSaveSim({ ...sim, id: id, data: clean, sort: id ? undefined : adminSims.length }); id = nid; dirty = false; stopYtClip(); toast('Saved.'); modal.remove(); showAdmin('sims'); }
     catch (e) { console.error(e); toast((e.message || e) + (/relation|schema cache/i.test(e.message || '') ? ' — ' + SETUP_HINT : ''), true); }
   }
