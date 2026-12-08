@@ -2,34 +2,35 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
 <title>Préparation TCF</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Ctext x='50' y='66' font-size='46' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'%3ETCF%3C/text%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#f3f4f6;--card:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--acc:#4f46e5;--acc-soft:#eef2ff;--ok:#166534;--ok-bg:#dcfce7;--ok-line:#16a34a;--bad:#991b1b;--bad-bg:#fee2e2;--bad-line:#dc2626;--warn:#92400e;--warn-bg:#fef3c7;--r:14px}
+:root{--bg:#faf9f7;--card:#fff;--ink:#1c1917;--mut:#78716c;--line:#e7e5e4;--acc:#4f46e5;--acc-soft:#eef2ff;--ok:#0a7d3b;--ok-bg:#e5f4e4;--ok-line:#55bf50;--bad:#b93535;--bad-bg:#fbebeb;--bad-line:#ec7e7e;--warn:#b45309;--warn-bg:#fef3c7;--r:20px}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{font-family:'Inter',system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;min-height:100vh}
-.wrap{max-width:1040px;margin:0 auto;padding:20px 16px}
-header.top{background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.04);position:sticky;top:0;z-index:30}
-header.top .top-in{max-width:1040px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-@media (max-width:767px){header.top{background:#4f46e5;border-bottom:0;color:#fff}header.top h1,header.top .sub{color:#fff}header.top button,header.top .btn{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.25);color:#fff}}
-h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em}
+body{font-family:'Inter',"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent}
+main{flex:1 1 auto;overflow-y:auto;position:relative;background-image:radial-gradient(#e2dfda 1px,transparent 1.3px);background-size:24px 24px}
+.wrap{max-width:1040px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:24px;margin:0}
 .sub{color:var(--mut);font-size:14px;margin:2px 0 0}
-button,.btn{font:inherit;font-size:14px;padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button,.btn{font:inherit;font-size:14px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 button:hover,.btn:hover{background:var(--acc-soft)}
 button:disabled{opacity:.5;cursor:not-allowed}
 .primary{background:var(--acc);border-color:var(--acc);color:#fff}.primary:hover{filter:brightness(1.08);background:var(--acc)}
 .danger{color:var(--bad);border-color:var(--bad-line)}.danger:hover{background:var(--bad-bg)}
 .small{padding:4px 9px;font-size:12.5px}
-input,select,textarea{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
+input,select,textarea{font:inherit;font-size:14px;padding:8px 10px;border:1.5px solid #d6d3d1;border-radius:12px;background:var(--card);color:var(--ink);width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 4px rgba(79,70,229,.12)}
 textarea{resize:vertical;min-height:60px}
 label.f{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin:10px 0 4px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:0 1px 2px rgba(28,25,23,.04),0 18px 40px -26px rgba(28,25,23,.2)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;align-items:center}
-.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px;cursor:pointer}
+.chip{padding:8px 14px;border-radius:999px;border:1.5px solid #d6d3d1;background:var(--card);font-size:13.5px;font-weight:600;cursor:pointer}
+.chip:hover{border-color:var(--acc);background:var(--acc-soft);color:#4338ca}
 .chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .badge{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--acc-soft);color:var(--acc)}
 .badge.g{background:var(--ok-bg);color:var(--ok)}.badge.w{background:var(--warn-bg);color:var(--warn)}.badge.m{background:var(--line);color:var(--mut)}
@@ -39,69 +40,130 @@ label.f{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin:1
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{flex:1}
 .bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--acc);border-radius:3px}
 .empty{text-align:center;color:var(--mut);padding:40px 10px}
-/* player */
+/* ---- portal-style header / footer / bar ---- */
+.lp-header{flex:0 0 auto;background:rgba(255,255,255,.85);border-bottom:1px solid #ebe8e3;backdrop-filter:blur(8px);z-index:20}
+.lp-hin{max-width:1100px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lp-brandwrap{display:flex;align-items:center;gap:10px;min-width:0}
+.lp-logo{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#4f46e5;color:#fff;flex:none}
+.lp-brand{font-size:17px;font-weight:700;color:#1c1917;letter-spacing:-.01em}
+.lp-brand span{font-weight:400;color:#a8a29e}
+.lp-footer{flex:0 0 auto;display:flex;justify-content:center;align-items:center;gap:8px;padding:12px;font-size:12.5px;color:#a8a29e}
+.lp-teacher{border:0;background:none;color:#a8a29e;font-size:12.5px;cursor:pointer;padding:2px 4px;border-radius:6px;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;min-height:0}
+.lp-teacher:hover{color:#57534e;text-decoration-color:currentColor;background:none}
+#sect-bar{display:none;position:sticky;top:0;z-index:30;align-items:center;gap:12px;padding:10px 16px;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-bottom:1px solid #e5e7eb}
+body.sect-mode #sect-bar{display:flex}
+#sect-bar .home-btn{display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:14px;border:0;background:#eef2ff;color:#4338ca;font-weight:700;font-size:15px;min-height:42px}
+#sect-bar .home-btn:active{transform:scale(.97)}
+#sect-bar .sb-title{font-size:18px;font-weight:700;color:#111827;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sect-bar .sb-clock{margin-left:auto;font-size:18px;font-weight:600;color:#6b7280;font-variant-numeric:tabular-nums}
+/* ---- landing ---- */
+.lp{max-width:880px;margin:0 auto;padding:28px 0 8px;text-align:center}
+.lp-greet{font-size:12.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#4f46e5;margin:0 0 12px}
+.lp-title{font-size:clamp(28px,5.6vw,46px);line-height:1.08;font-weight:800;letter-spacing:-.028em;color:#1c1917;margin:0}
+.lp-sub{font-size:16px;color:#78716c;margin:14px 0 0}
+.lh-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:30px}
+@media (min-width:640px){.lh-grid{grid-template-columns:repeat(3,1fr);gap:18px}}
+@media (min-width:1024px){.lh-grid{grid-template-columns:repeat(4,1fr);gap:20px}}
+.lh-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:140px;padding:16px 10px;border:0;border-radius:26px;color:#fff;font-weight:700;font-size:18px;text-align:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.14);transition:transform .12s,box-shadow .12s,filter .12s;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+@media (min-width:640px){.lh-tile{min-height:175px;font-size:21px}}
+.lh-tile:hover{filter:brightness(1.06);box-shadow:0 10px 24px rgba(0,0,0,.18);background:inherit}
+.lh-tile:active{transform:scale(.96)}
+.lh-tile .ico{font-size:46px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+@media (min-width:640px){.lh-tile .ico{font-size:58px}}
+.lh-tile .sub{font-size:13px;font-weight:600;opacity:.92;min-height:16px;color:#fff}
+.lp-wotd{max-width:520px;margin:34px auto 0;padding:16px 20px;background:rgba(255,255,255,.7);border:1px dashed #d6d3d1;border-radius:18px;text-align:left;display:flex;gap:14px;align-items:flex-start}
+.lp-wotd .lab{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#a8a29e;margin:0 0 4px}
+.lp-wotd .w{font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:700;color:#1c1917;line-height:1.15}
+.lp-wotd .pos{font-size:13px;font-style:italic;color:#a8a29e;margin-left:6px;font-family:Georgia,serif;font-weight:400}
+.lp-wotd .df{font-size:14.5px;color:#44403c;margin:4px 0 0}
+.lp-wotd .ex{font-size:14px;color:#78716c;margin:4px 0 0;font-style:italic}
+.lp-wotd .say{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid #e7e5e4;background:#fff;color:#4f46e5;cursor:pointer;display:grid;place-items:center;padding:0}
+.lp-wotd .say:hover{background:#eef2ff}
+.lp-backdrop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(28,25,23,.45);backdrop-filter:blur(3px)}
+.lp-modal{width:100%;max-width:380px;background:#fff;border-radius:24px;padding:28px;box-shadow:0 24px 60px -12px rgba(0,0,0,.35);display:flex;flex-direction:column}
+.lp-ico{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#eef2ff;color:#4f46e5;margin-bottom:14px}
+.lp-modal h3{font-size:20px;font-weight:700;color:#1c1917;margin:0 0 4px}
+.lp-d{font-size:14.5px;color:#78716c;margin:0 0 14px;line-height:1.45}
+.lp-err{font-size:13.5px;font-weight:600;color:#dc2626;margin:6px 0 0}
+.lp-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+/* ---- player ---- */
 .player{max-width:760px;margin:0 auto}
-.reading{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;white-space:pre-line;font-size:15px;line-height:1.7;margin:0 0 16px}
+.reading{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;white-space:pre-line;font-size:15px;line-height:1.7;margin:0 0 16px}
 .reading b.t{display:block;font-size:12px;color:var(--mut);margin-bottom:6px}
+.q-def{background:var(--acc-soft);border:1px solid #c7d2fe;color:#312e81;border-radius:12px;padding:9px 13px;font-size:13.5px;margin:0 0 14px}
+.q-def b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:#4f46e5;margin-bottom:2px}
 .qtext{font-size:17px;font-weight:600;margin:0 0 14px}
 .opts{display:flex;flex-direction:column;gap:8px}
-.opt{text-align:left;width:100%;padding:11px 14px;font-size:15px}
+.opt{text-align:left;width:100%;padding:11px 14px;font-size:15px;border-width:1.5px}
 .opt.sel{border-color:var(--acc);background:var(--acc-soft)}
 .opt.ok{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}
 .opt.bad{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad)}
-.fb{margin-top:12px;padding:10px 12px;border-radius:9px;font-size:14px}
+.fb{margin-top:12px;padding:10px 12px;border-radius:12px;font-size:14px}
 .fb.ok{background:var(--ok-bg);color:var(--ok)}.fb.bad{background:var(--bad-bg);color:var(--bad)}
 .nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .nav button{padding:3px 0;width:32px;justify-content:center;font-size:12.5px}
 .nav button.done{background:var(--acc-soft);border-color:var(--acc)}.nav button.cur{background:var(--acc);color:#fff;border-color:var(--acc)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
-.stat{background:var(--bg);border-radius:10px;padding:14px}.stat b{display:block;font-size:26px}.stat span{font-size:13px;color:var(--mut)}
+.stat{background:var(--bg);border-radius:14px;padding:14px}.stat b{display:block;font-size:26px}.stat span{font-size:13px;color:var(--mut)}
 .cat{margin-bottom:12px;font-size:13.5px}.cat .l{display:flex;justify-content:space-between;margin-bottom:4px}
 .rev{border-top:1px solid var(--line);padding:10px 0;font-size:14px}.rev small{color:var(--mut)}
 .timer{font-variant-numeric:tabular-nums;font-weight:700}.timer.low{color:var(--bad)}
 /* youtube oral */
-.yt-stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;margin-top:10px}
+.yt-stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin-top:10px}
 .yt-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .yt-audio-only{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
 /* admin */
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
-.tab{padding:9px 14px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mut);font-weight:600}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #e5e7eb;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:9px 14px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:#6b7280;font-weight:600}
 .tab.on{color:var(--acc);border-bottom-color:var(--acc)}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
-th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
 .tw{overflow-x:auto}
-.drop{border:2px dashed var(--line);border-radius:var(--r);padding:26px;text-align:center;color:var(--mut)}
+.drop{border:2px dashed #d6d3d1;border-radius:var(--r);padding:26px;text-align:center;color:var(--mut)}
 .drop.over{border-color:var(--acc);background:var(--acc-soft)}
 .imp{margin-top:14px}
-.warn{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:6px 10px;font-size:12.5px;margin-top:6px}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:6px 10px;font-size:12.5px;margin-top:6px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:16px}
 .modal>.card{width:100%;max-width:880px;margin:auto}
-.qcard{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--bg)}
+.qcard{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;background:var(--bg)}
 .oprow{display:flex;gap:8px;align-items:center;margin-bottom:6px}.oprow input[type=radio]{width:auto}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;z-index:99;max-width:90vw}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;z-index:99;max-width:90vw}
 .toast.err{background:#b91c1c}
-.banner{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.banner{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 14px;margin:10px 16px 0;font-size:14px;flex:0 0 auto}
+@media (max-width:720px){.lp{padding-top:14px}input,select,textarea{font-size:16px}.lh-tile{min-height:130px}}
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="top-in">
-    <div>
-      <h1>Préparation TCF</h1>
-      <p class="sub" id="subtitle">Entraîne-toi avec des simulations corrigées.</p>
+<header class="lp-header">
+  <div class="lp-hin">
+    <div class="lp-brandwrap">
+      <span class="lp-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l10-5 10 5-10 5L2 8z"/><path d="M6 10.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-5.5"/></svg></span>
+      <h1 class="lp-brand">Préparation <span>TCF</span></h1>
     </div>
     <div class="row">
       <a class="btn small" href="index.html" id="portal-link">&larr; Portail</a>
-      <button class="small hidden" id="to-student">Vue élève</button>
-      <button class="small" id="admin-btn">Admin</button>
+      <button class="small danger hidden" id="exit-admin-btn">Quitter l'admin</button>
     </div>
   </div>
 </header>
-<div class="wrap">
-  <div id="banner"></div>
-  <main id="view"></main>
+<div id="banner"></div>
+<main id="main">
+  <div id="sect-bar"></div>
+  <div class="wrap"><div id="view"></div></div>
+</main>
+<footer class="lp-footer"><span>&copy; Classroom Portal</span><span aria-hidden="true">&middot;</span><button type="button" class="lp-teacher" id="teacher-btn" aria-label="Accès enseignant">Enseignant</button></footer>
+
+<div id="admin-auth-modal" class="hidden lp-backdrop">
+  <form id="admin-auth-form" class="lp-modal">
+    <span class="lp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></span>
+    <h3>Accès enseignant</h3>
+    <p class="lp-d">Réservé aux enseignants. Élèves : retournez à l'accueil.</p>
+    <input type="password" id="admin-password-input" placeholder="Mot de passe" autocomplete="current-password">
+    <p id="admin-auth-error" class="lp-err hidden" role="alert">Mot de passe incorrect.</p>
+    <div class="lp-actions"><button type="button" id="admin-auth-cancel">Retour</button><button type="submit" class="primary">Entrer</button></div>
+  </form>
 </div>
 <div id="modal-host"></div>
 
@@ -110,8 +172,9 @@ th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em
 // ====================== config ======================
 const SUPABASE_URL = "https://fmmfofjkebdsrnkchrfo.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtbWZvZmprZWJkc3Jua2NocmZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MDAxNDIsImV4cCI6MjA5MjA3NjE0Mn0.bQQJt06mucLCQCrY1NgN-ed2ngDeRLmITmOfQCAM7ZU";
-const ADMIN_PASSWORD = "19990";    // same password as the classroom portal
+const ADMIN_PASSWORD = "19990";
 const SKILLS = { grammar: 'Structures de la langue', reading: 'Compréhension écrite', listening: 'Compréhension orale', vocabulary: 'Vocabulaire', writing: 'Expression écrite', other: 'Autre' };
+const SKILL_UI = { grammar: ['🧩', '#2f8f5b'], reading: ['📖', '#1f7fe0'], listening: ['🎧', '#12a38a'], vocabulary: ['🔤', '#7c4ddb'], writing: ['📝', '#c2603a'], other: ['⭐', '#0e7490'] };
 const LEVELS = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 let sb = null;
@@ -133,7 +196,7 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 function toast(msg, err) { const t = h('div', { class: 'toast' + (err ? ' err' : '') }, msg); document.body.append(t); setTimeout(() => t.remove(), err ? 6000 : 2600); }
-function setView(...nodes) { const v = $('#view'); v.replaceChildren(...nodes); window.scrollTo(0, 0); }
+function setView(...nodes) { $('#view').replaceChildren(...nodes); const m = $('#main'); if (m) m.scrollTop = 0; }
 function showBanner(msg) { $('#banner').replaceChildren(msg ? h('div', { class: 'banner' }, msg) : ''); }
 const fmtTime = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 const deep = o => JSON.parse(JSON.stringify(o));
@@ -172,8 +235,18 @@ function extractLiteral(src, name) {
   return null;
 }
 function evalLiteral(lit) { return (new Function('"use strict"; return (' + lit + ');'))(); }
+function cleanSettings(s) {
+  s = s || {};
+  return {
+    intro: String(s.intro || ''),
+    introLang: ACCENTS[s.introLang] ? s.introLang : 'fr-FR',
+    introRate: Math.min(1.5, Math.max(.5, +s.introRate || 1)),
+    introMode: s.introMode === 'audio' ? 'audio' : 'all',
+    qDelaySec: Math.max(0, Math.min(60, parseInt(s.qDelaySec, 10) || 0))
+  };
+}
 function normalizeData(raw) {
-  const warnings = [], out = { texts: [], audios: [], categoryNames: {}, questions: [], autoStart: !!(raw && raw.autoStart), instruction: String((raw && raw.instruction) || '') };
+  const warnings = [], out = { texts: [], audios: [], categoryNames: {}, questions: [], settings: cleanSettings(raw && raw.settings) };
   if (!raw || !Array.isArray(raw.questions)) return { data: out, warnings: ['No "questions" list found.'] };
   (Array.isArray(raw.audios) ? raw.audios : []).forEach(a => out.audios.push(cleanAudio(a)));
   (Array.isArray(raw.texts) ? raw.texts : []).forEach(t => out.texts.push({ title: String(t.title || ''), content: String(t.content || '') }));
@@ -187,7 +260,16 @@ function normalizeData(raw) {
     if (!Number.isInteger(ci) || ci < 0 || ci >= options.length) { warnings.push(`Question ${n} skipped: correctIndex is missing or out of range.`); return; }
     const cat = String(q.category || 'general');
     if (!out.categoryNames[cat]) out.categoryNames[cat] = cn[cat] ? String(cn[cat]) : (cat === 'general' ? 'Général' : cat.charAt(0).toUpperCase() + cat.slice(1));
-    const nq = { category: cat, prompt: q.prompt, options, correctIndex: ci, explanation: String(q.explanation || '') };
+    const nq = {
+      category: cat,
+      definition: String(q.definition || ''),
+      instruction: String(q.instruction || ''),
+      delaySec: q.delaySec !== undefined && q.delaySec !== '' && q.delaySec !== null ? Math.max(0, Math.min(60, parseInt(q.delaySec, 10) || 0)) : null,
+      prompt: q.prompt,
+      options,
+      correctIndex: ci,
+      explanation: String(q.explanation || '')
+    };
     if (q.textIndex !== undefined && q.textIndex !== null && out.texts[q.textIndex]) nq.textIndex = Number(q.textIndex); else if (q.textIndex !== undefined && q.textIndex !== null) warnings.push(`Question ${n}: passage ${q.textIndex} does not exist; passage link removed.`);
     if (q.audioIndex !== undefined && q.audioIndex !== null && out.audios[q.audioIndex]) nq.audioIndex = Number(q.audioIndex);
     if (!nq.explanation) warnings.push(`Question ${n} has no explanation.`);
@@ -232,7 +314,7 @@ const YTAPI = (() => {
       window.onYouTubeIframeAPIReady = function () { try { if (typeof prev === 'function') prev(); } catch (e) { console.error(e); } resolve(); };
       const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
       s.onerror = () => { promise = null; reject(new Error('Impossible de charger le lecteur YouTube.')); };
-      document.head.appendChild(s);
+      document.head.append(s);
     });
     return promise;
   }
@@ -328,6 +410,7 @@ function cleanAudio(a) {
   if (type === 'youtube') {
     return {
       type: 'youtube',
+      autoStart: !!(a && a.autoStart),
       title: String((a && a.title) || ''),
       plays: a && a.plays !== undefined ? Math.max(0, parseInt(a.plays, 10) || 0) : 2,
       videoId: ytVid((a && a.videoId) || '') || String((a && a.videoId) || ''),
@@ -337,7 +420,7 @@ function cleanAudio(a) {
     };
   }
   const sp = (Array.isArray(a && a.speakers) && a.speakers.length ? a.speakers : [{ name: 'Voix', lang: 'fr-FR', gender: '', rate: 1, pitch: 1 }]).map(x => ({ name: String(x.name || 'Voix'), lang: ACCENTS[x.lang] ? x.lang : 'fr-FR', gender: ['female', 'male'].includes(x.gender) ? x.gender : '', rate: Math.min(1.5, Math.max(.5, +x.rate || 1)), pitch: Math.min(2, Math.max(.5, +x.pitch || 1)) }));
-  return { type: 'tts', title: String((a && a.title) || ''), plays: a && a.plays !== undefined ? Math.max(0, parseInt(a.plays, 10) || 0) : 2, speakers: sp, script: String((a && a.script) || '') };
+  return { type: 'tts', autoStart: !!(a && a.autoStart), title: String((a && a.title) || ''), plays: a && a.plays !== undefined ? Math.max(0, parseInt(a.plays, 10) || 0) : 2, speakers: sp, script: String((a && a.script) || '') };
 }
 const TTS = {
   voices: [], supported: typeof window !== 'undefined' && 'speechSynthesis' in window, token: 0, current: null,
@@ -378,6 +461,21 @@ const TTS = {
     return out;
   },
   stop() { this.token++; if (this.supported) { try { speechSynthesis.cancel(); } catch (e) { } } if (this.current) { const c = this.current; this.current = null; c.onstate && c.onstate('idle'); } },
+  speakOnce(text, lang, rate, done) {
+    this.stop();
+    text = String(text || '').trim();
+    if (!this.supported || !text) { done && done(); return; }
+    const tok = ++this.token;
+    const cand = this.fr().slice().sort((a, b) => this.score(b) - this.score(a));
+    const v = cand.find(x => x.lang.replace('_', '-').toLowerCase() === String(lang).toLowerCase()) || cand[0] || null;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang || 'fr-FR'; if (v) u.voice = v;
+    u.rate = Math.min(2, Math.max(.4, rate || 1));
+    let fin = false;
+    const end = () => { if (fin) return; fin = true; setTimeout(() => { if (tok === this.token) done && done(); }, 250); };
+    u.onend = end; u.onerror = end;
+    setTimeout(() => { if (tok === this.token) { speechSynthesis.speak(u); setTimeout(end, Math.max(4000, text.length * 110 / (rate || 1) + 3000)); } }, 60);
+  },
   play(audio, opts, onstate) {
     this.stop(); if (!this.supported) return false;
     const tok = ++this.token, segs = this.segments(audio), voices = this.assign(audio.speakers), ctl = { onstate }; this.current = ctl;
@@ -397,21 +495,7 @@ const TTS = {
 };
 TTS.load();
 
-function speakInstruction(text, onDone) {
-  if (!text || !TTS.supported) { onDone && onDone(); return; }
-  TTS.stop();
-  const tok = ++TTS.token;
-  const u = new SpeechSynthesisUtterance(text);
-  const fr = TTS.fr().slice().sort((a, b) => TTS.score(b) - TTS.score(a));
-  u.lang = 'fr-FR';
-  if (fr[0]) u.voice = fr[0];
-  let done = false;
-  const fin = () => { if (done || tok !== TTS.token) return; done = true; onDone && onDone(); };
-  u.onend = fin; u.onerror = fin;
-  speechSynthesis.speak(u);
-}
-
-function ytAudioPanel(a, idx, autoRef) {
+function ytAudioPanel(a, idx) {
   const exam = run.mode === 'exam';
   const limit = exam && a.plays > 0 ? a.plays : 0;
   run.plays = run.plays || {};
@@ -421,14 +505,7 @@ function ytAudioPanel(a, idx, autoRef) {
   const info = h('span', { class: 'sub' });
   const stage = h('div', { class: a.showVideo ? 'yt-stage' : 'yt-audio-only' });
 
-  let playing = false, ready = false, wantAuto = false;
-  const triggerPlay = () => {
-    if (playing || (limit && used() >= limit)) return;
-    run.plays[idx] = used() + 1;
-    clip.playFromStart();
-  };
-  if (autoRef) autoRef.start = () => { if (ready) triggerPlay(); else wantAuto = true; };
-
+  let playing = false, isReady = false, wantAuto = false;
   const paint = (st, msg) => {
     playing = st === 'playing';
     const left = limit ? limit - used() : null;
@@ -437,13 +514,18 @@ function ytAudioPanel(a, idx, autoRef) {
       info.textContent = msg || 'Erreur audio';
       return;
     }
-    if (st === 'ready') {
-      ready = true;
-      if (wantAuto) { wantAuto = false; triggerPlay(); }
-    }
     btn.textContent = playing ? '■ Arrêter' : (used() ? '▶ Réécouter' : '▶ Écouter');
     btn.disabled = !playing && left !== null && left <= 0;
     info.textContent = limit ? 'Écoutes restantes : ' + Math.max(0, limit - used()) : '';
+    if (st === 'ready') { isReady = true; if (wantAuto) { wantAuto = false; startNow(); } }
+  };
+
+  const startNow = () => {
+    if (playing) return;
+    if (limit && used() >= limit) return;
+    run.plays[idx] = used() + 1;
+    paint('playing');
+    clip.playFromStart();
   };
 
   stopYtClip();
@@ -453,61 +535,168 @@ function ytAudioPanel(a, idx, autoRef) {
 
   btn.addEventListener('click', () => {
     if (playing) { clip.pause(); paint('paused'); return; }
-    triggerPlay();
+    startNow();
   });
 
-  return h('div', { class: 'reading', style: 'white-space:normal' },
+  const panel = h('div', { class: 'reading', style: 'white-space:normal' },
     h('div', { class: 'row' },
       h('b', {}, (a.showVideo ? '🎬 ' : '🎧 ') + (run.sim.data.audios.length > 1 ? 'Document ' + (idx + 1) + '/' + run.sim.data.audios.length + ' — ' : '') + (a.title || (a.showVideo ? 'Vidéo' : 'Document sonore')))
     ),
     h('div', { class: 'row', style: 'margin-top:8px' }, btn, info),
     stage
   );
+  panel.startAuto = () => { if (isReady) startNow(); else wantAuto = true; };
+  return panel;
 }
 
-function audioPanel(a, idx, q, autoRef) {
-  if (a.type === 'youtube' || a.videoId) return ytAudioPanel(a, idx, autoRef);
+function audioPanel(a, idx, q) {
+  if (a.type === 'youtube' || a.videoId) return ytAudioPanel(a, idx);
   const exam = run.mode === 'exam'; const limit = exam && a.plays > 0 ? a.plays : 0; run.plays = run.plays || {};
   const used = () => run.plays[idx] || 0;
   const btn = h('button', { class: 'primary' }), info = h('span', { class: 'sub' }), speed = h('select', { style: 'width:auto;padding:4px 8px' }, [['0.8', 'Lent'], ['1', 'Normal'], ['1.2', 'Rapide']].map(([v, t]) => h('option', { value: v, selected: v === '1' }, t)));
   const paint = st => { const left = limit ? limit - used() : null; btn.textContent = st === 'playing' ? '■ Arrêter' : (used() ? '▶ Réécouter' : '▶ Écouter'); btn.disabled = st !== 'playing' && left !== null && left <= 0; info.textContent = limit ? 'Écoutes restantes : ' + Math.max(0, limit - used()) : ''; };
-  const triggerPlay = () => {
-    if (TTS.current) { TTS.stop(); return; }
+  const startNow = () => {
+    if (TTS.current) return;
     if (!TTS.supported) return toast('Ton navigateur ne peut pas lire l\u2019audio.', true);
     if (limit && used() >= limit) return;
     run.plays[idx] = used() + 1; paint('playing');
     TTS.play(a, { rateMul: exam ? 1 : +speed.value }, st => paint(st));
   };
-  if (autoRef) autoRef.start = () => { if (!TTS.current) triggerPlay(); };
-  btn.addEventListener('click', triggerPlay);
+  btn.addEventListener('click', () => {
+    if (TTS.current) { TTS.stop(); return; }
+    startNow();
+  });
   paint('idle');
   const noVoice = TTS.supported && TTS.voices.length && !TTS.fr().length;
   const done = !exam && run.locked[run.i];
-  return h('div', { class: 'reading', style: 'white-space:normal' },
+  const panel = h('div', { class: 'reading', style: 'white-space:normal' },
     h('div', { class: 'row' }, h('b', {}, '🎧 ' + (run.sim.data.audios.length > 1 ? 'Document ' + (idx + 1) + '/' + run.sim.data.audios.length + ' — ' : '') + (a.title || 'Document sonore')), h('span', { class: 'sp' }), exam ? null : [h('span', { class: 'sub' }, 'Vitesse'), speed]),
     h('div', { class: 'row', style: 'margin-top:8px' }, btn, info),
     !TTS.supported ? h('div', { class: 'warn' }, 'Ton navigateur ne prend pas en charge la lecture audio. Essaie Chrome, Edge ou Safari.') : noVoice ? h('div', { class: 'warn' }, 'Aucune voix française n\u2019est installée sur cet appareil : le son peut être incorrect. Installe une voix française dans les paramètres de ton téléphone ou ordinateur.') : null,
     done ? h('details', { style: 'margin-top:8px' }, h('summary', {}, 'Transcription'), h('div', { style: 'white-space:pre-line;margin-top:6px' }, a.script.replace(/^\[\s*pause[^\]]*\]\s*$/gim, ''))) : null);
+  panel.startAuto = startNow;
+  return panel;
 }
 
-// ====================== student: library ======================
+// Per-question delay + spoken instruction + immediate auto-start (never replayed on answer click)
+let delayTimerId = null;
+function clearDelayTimer() { if (delayTimerId) { clearTimeout(delayTimerId); delayTimerId = null; } }
+
+function autoFlow(q, panel) {
+  clearDelayTimer();
+  const k = run.i;
+  run.auto = run.auto || {};
+  if (run.auto[k]) return;
+  run.auto[k] = true;
+
+  const st = cleanSettings(run.sim.data.settings);
+  const a = panel ? run.sim.data.audios[q.audioIndex] : null;
+  const shouldAutoAudio = !!(panel && a && (a.autoStart || run.mode === 'exam'));
+  const instructionText = String((q.instruction || '').trim() || (st.intro || '').trim());
+  const wantIntro = !!instructionText && (st.introMode !== 'audio' || panel);
+
+  const launchAudio = () => {
+    if (!run || run.i !== k) return;
+    if (shouldAutoAudio && panel && panel.startAuto) panel.startAuto();
+  };
+
+  const afterDelay = () => {
+    if (!run || run.i !== k) return;
+    if (wantIntro) TTS.speakOnce(instructionText, st.introLang || 'fr-FR', st.introRate || 1, launchAudio);
+    else launchAudio();
+  };
+
+  const delaySec = (q.delaySec !== null && q.delaySec !== undefined) ? Math.max(0, +q.delaySec || 0) : (st.qDelaySec || 0);
+  if (delaySec > 0) {
+    delayTimerId = setTimeout(afterDelay, delaySec * 1000);
+  } else {
+    afterDelay();
+  }
+}
+
+// ====================== navigation bar ======================
+let run = null, timerId = null;
+const clockStr = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+setInterval(() => { const c = $('#sb-clock'); if (c) c.textContent = clockStr(); }, 15000);
+function setBar(title) {
+  const b = $('#sect-bar');
+  document.body.classList.toggle('sect-mode', !!title);
+  if (!title) { b.replaceChildren(); return; }
+  b.replaceChildren(h('button', { class: 'home-btn', onclick: barHome }, state.admin ? '↩ Admin' : '🏠 Accueil'), h('span', { class: 'sb-title' }, title), h('span', { class: 'sb-clock', id: 'sb-clock' }, clockStr()));
+}
+function barHome() {
+  if (run && !run.finished && !confirm('Quitter cette simulation ? Ta progression sera perdue.')) return;
+  stopTimer(); run = null;
+  state.admin ? showAdmin() : showHome();
+}
+
+// ====================== student: home (tiles) + sections ======================
 let state = { sims: [], filter: 'all', search: '', admin: false };
 const bestOf = id => ls('tcf_best_' + id);
-
-async function showLibrary() {
-  stopTimer();
-  state.admin = false; $('#admin-btn').classList.remove('hidden'); $('#to-student').classList.add('hidden');
-  $('#subtitle').textContent = 'Entraîne-toi avec des simulations corrigées.';
-  setView(h('div', { class: 'empty' }, 'Chargement…'));
+const greeting = () => { const hr = new Date().getHours(); return hr < 12 ? 'Bonjour' : hr < 18 ? 'Bon après-midi' : 'Bonsoir'; };
+const MOTS = [
+  ['persévérer', 'verbe', 'continuer ses efforts malgré les difficultés', 'Il faut persévérer pour réussir le TCF.'],
+  ['davantage', 'adverbe', 'plus', 'Je voudrais travailler davantage mon oral.'],
+  ['pourtant', 'adverbe', 'malgré cela', 'Il a étudié, pourtant il a échoué.'],
+  ['néanmoins', 'adverbe', 'cependant, malgré tout', 'C\u2019est difficile ; néanmoins, c\u2019est possible.'],
+  ['au fur et à mesure', 'locution', 'progressivement, en même temps que', 'Je comprends mieux au fur et à mesure.'],
+  ['s\u2019entraîner', 'verbe', 'pratiquer pour progresser', 'Je m\u2019entraîne chaque soir.'],
+  ['en revanche', 'locution', 'au contraire, par contre', 'Il parle bien ; en revanche, il écrit peu.'],
+  ['malgré', 'préposition', 'en dépit de', 'Elle est venue malgré la pluie.'],
+  ['afin de', 'locution', 'pour (+ infinitif)', 'J\u2019étudie afin de réussir.'],
+  ['de plus en plus', 'locution', 'avec une intensité croissante', 'Mon français est de plus en plus fluide.'],
+  ['tandis que', 'locution', 'pendant que ; alors que', 'Il lit tandis que je cuisine.'],
+  ['bientôt', 'adverbe', 'dans peu de temps', 'L\u2019examen aura lieu bientôt.']
+];
+function wordOfDay() {
+  const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000), w = MOTS[day % MOTS.length];
+  const say = h('button', { class: 'say', type: 'button', title: 'Écouter', 'aria-label': 'Écouter le mot et l\u2019exemple', onclick: () => {
+    try { const ss = window.speechSynthesis; if (!ss) return; ss.cancel(); [w[0], w[3]].forEach((t, i) => { const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = i ? 0.9 : 0.8; ss.speak(u); }); } catch (e) { }
+  } }, '🔊');
+  return h('aside', { class: 'lp-wotd' },
+    h('div', { style: 'flex:1;min-width:0' }, h('p', { class: 'lab' }, 'Mot du jour'), h('div', {}, h('span', { class: 'w' }, w[0]), h('span', { class: 'pos' }, w[1])), h('p', { class: 'df' }, w[2]), h('p', { class: 'ex' }, '« ' + w[3] + ' »')), say);
+}
+async function loadSims() {
   try { state.sims = await dbListSims(false); showBanner(''); }
   catch (e) { console.error(e); state.sims = []; showBanner(/relation|does not exist|schema cache/i.test(e.message || '') ? SETUP_HINT : 'Impossible de charger les simulations : ' + (e.message || e)); }
+}
+async function showHome() {
+  stopTimer(); run = null; state.admin = false; state.filter = 'all'; state.search = '';
+  $('#exit-admin-btn').classList.add('hidden');
+  setBar(null);
+  setView(h('div', { class: 'empty' }, 'Chargement…'));
+  await loadSims();
+  renderHome();
+}
+function renderHome() {
+  if (state.admin) return;
+  const counts = {}; state.sims.forEach(s => { counts[s.skill] = (counts[s.skill] || 0) + 1; });
+  const keys = Object.keys(SKILLS).filter(k => counts[k]).concat(Object.keys(counts).filter(k => !SKILLS[k]));
+  const tile = (k, ico, label, bg, n) => h('button', { class: 'lh-tile', style: 'background:' + bg, onclick: () => openSection(k) }, h('span', { class: 'ico' }, ico), h('span', {}, label), h('span', { class: 'sub' }, n + ' simulation' + (n > 1 ? 's' : '')));
+  const nm = ls('tcf_name');
+  const tiles = keys.map(k => { const ui = SKILL_UI[k] || SKILL_UI.other; return tile(k, ui[0], SKILLS[k] || k, ui[1], counts[k]); });
+  if (state.sims.length) tiles.push(tile('all', '🗂️', 'Tout voir', '#4f46e5', state.sims.length));
+  setView(
+    h('div', { class: 'lp' },
+      h('p', { class: 'lp-greet' }, greeting() + (nm ? ', ' + nm : '')),
+      h('h2', { class: 'lp-title' }, 'Prêt pour le TCF ?'),
+      h('p', { class: 'lp-sub' }, 'Choisis une compétence pour t\u2019entraîner avec des simulations corrigées.')),
+    state.sims.length ? h('div', { class: 'lh-grid' }, tiles) : h('div', { class: 'empty' }, 'Aucune simulation disponible pour le moment.'),
+    wordOfDay());
+}
+function openSection(k) { state.filter = k; state.search = ''; showSection(); }
+async function showSection() {
+  stopTimer(); run = null; state.admin = false;
+  $('#exit-admin-btn').classList.add('hidden');
+  setBar(state.filter === 'all' ? 'Toutes les simulations' : (SKILLS[state.filter] || state.filter));
+  if (!state.sims.length) { setView(h('div', { class: 'empty' }, 'Chargement…')); await loadSims(); }
   renderLibrary();
 }
 function renderLibrary() {
   const skills = [...new Set(state.sims.map(s => s.skill))];
   const chips = h('div', { class: 'chips' },
-    h('button', { class: 'chip' + (state.filter === 'all' ? ' on' : ''), onclick: () => { state.filter = 'all'; renderLibrary(); } }, 'Tout'),
-    skills.map(k => h('button', { class: 'chip' + (state.filter === k ? ' on' : ''), onclick: () => { state.filter = k; renderLibrary(); } }, SKILLS[k] || k)),
+    h('button', { class: 'chip' + (state.filter === 'all' ? ' on' : ''), onclick: () => openSection('all') }, 'Tout'),
+    skills.map(k => h('button', { class: 'chip' + (state.filter === k ? ' on' : ''), onclick: () => openSection(k) }, SKILLS[k] || k)),
     h('span', { class: 'sp' }),
     h('input', { type: 'search', placeholder: 'Rechercher…', value: state.search, style: 'max-width:220px', oninput: e => { state.search = e.target.value; renderGrid(); } }));
   const grid = h('div', { class: 'grid', id: 'lib-grid' });
@@ -529,36 +718,36 @@ function renderGrid() {
 }
 
 // ====================== player ======================
-let run = null, timerId = null;
-function stopTimer() { TTS.stop(); stopYtClip(); if (timerId) { clearInterval(timerId); timerId = null; } }
+function stopTimer() { clearDelayTimer(); TTS.stop(); stopYtClip(); if (timerId) { clearInterval(timerId); timerId = null; } }
 async function openSim(id, preview) {
   try { const row = await dbGetSim(id); showIntro(row, !!preview); }
   catch (e) { console.error(e); toast('Impossible d’ouvrir cette simulation.', true); }
 }
 function showIntro(sim, preview) {
   const d = sim.data || { questions: [] };
-  let mode = 'practice';
+  let mode = 'exam';
+  setBar('Simulation');
   const name = h('input', { placeholder: 'Ton prénom (facultatif)', value: ls('tcf_name') || '', maxlength: 60 });
   const modeBox = h('div', { class: 'row' },
-    ...[['practice', 'Entraînement', 'Correction après chaque question'], ['exam', 'Examen', 'Correction à la fin' + (sim.minutes ? ', avec chronomètre' : '')]].map(([v, t, s]) =>
-      h('label', { class: 'card', style: 'flex:1;min-width:200px;cursor:pointer;padding:12px' }, h('input', { type: 'radio', name: 'mode', value: v, checked: v === 'practice', style: 'width:auto;margin-right:8px', onchange: () => { mode = v; } }), h('b', {}, t), h('div', { class: 'sub' }, s))));
+    ...[['exam', 'Examen', 'Correction à la fin' + (sim.minutes ? ', avec chronomètre' : '')], ['practice', 'Entraînement', 'Correction après chaque question']].map(([v, t, s]) =>
+      h('label', { class: 'card', style: 'flex:1;min-width:200px;cursor:pointer;padding:12px' }, h('input', { type: 'radio', name: 'mode', value: v, checked: v === mode, style: 'width:auto;margin-right:8px', onchange: () => { mode = v; } }), h('b', {}, t), h('div', { class: 'sub' }, s))));
   setView(h('div', { class: 'player card' },
     h('div', { class: 'row' }, h('span', { class: 'badge' }, SKILLS[sim.skill] || sim.skill), sim.level ? h('span', { class: 'badge m' }, sim.level) : null),
     h('h2', { style: 'margin:8px 0 4px' }, sim.title), sim.description ? h('p', { class: 'sub' }, sim.description) : null,
     h('p', {}, d.questions.length + ' questions' + (sim.minutes ? ' · durée : ' + sim.minutes + ' min' : '')),
     modeBox, preview ? null : [h('label', { class: 'f' }, 'Ton nom'), name],
-    h('div', { class: 'row', style: 'margin-top:16px' }, h('button', { class: 'primary', onclick: () => { ls('tcf_name', name.value.trim()); startRun(sim, d.questions.map((q, i) => i), mode, name.value.trim(), preview); } }, 'Commencer'), h('button', { onclick: () => preview ? showAdmin() : showLibrary() }, 'Retour'))));
+    h('div', { class: 'row', style: 'margin-top:16px' }, h('button', { class: 'primary', onclick: () => { ls('tcf_name', name.value.trim()); startRun(sim, d.questions.map((q, i) => i), mode, name.value.trim(), preview); } }, 'Commencer'), h('button', { onclick: () => state.admin ? showAdmin() : showSection() }, 'Retour'))));
 }
 function startRun(sim, idxs, mode, student, preview, noSave) {
   stopTimer();
-  run = { sim, idxs, mode, student, preview, noSave, i: 0, answers: new Array(idxs.length).fill(null), locked: new Array(idxs.length).fill(false), t0: Date.now(), left: sim.minutes && mode === 'exam' && !noSave ? sim.minutes * 60 : 0 };
+  run = { sim, idxs, mode, student, preview, noSave, i: 0, answers: new Array(idxs.length).fill(null), locked: new Array(idxs.length).fill(false), t0: Date.now(), left: sim.minutes && mode === 'exam' && !noSave ? sim.minutes * 60 : 0, auto: {}, finished: false };
   if (run.left) timerId = setInterval(tick, 1000);
   renderQuestion();
 }
 function tick() { if (!run) return stopTimer(); run.left--; const t = $('#timer'); if (t) { t.textContent = fmtTime(Math.max(0, run.left)); t.classList.toggle('low', run.left <= 60); } if (run.left <= 0) { stopTimer(); toast('Temps écoulé !'); finishRun(); } }
 const qOf = k => run.sim.data.questions[run.idxs[k]];
 function renderQuestion() {
-  TTS.stop(); stopYtClip();
+  clearDelayTimer(); TTS.stop(); stopYtClip();
   const d = run.sim.data, k = run.i, q = qOf(k), n = run.idxs.length, exam = run.mode === 'exam';
   const cats = d.categoryNames || {};
   const done = run.locked[k];
@@ -566,9 +755,10 @@ function renderQuestion() {
   parts.push(h('div', { class: 'row', style: 'margin-bottom:8px' }, h('span', { class: 'sub' }, cats[q.category] || q.category), h('span', { class: 'sp' }), run.left || exam && run.sim.minutes ? h('span', { class: 'timer', id: 'timer' }, fmtTime(Math.max(0, run.left))) : null, h('span', { class: 'sub' }, 'Question ' + (k + 1) + ' / ' + n)));
   parts.push(h('div', { class: 'bar', style: 'margin-bottom:14px' }, h('i', { style: 'width:' + Math.round((k + 1) / n * 100) + '%' })));
   if (exam && n > 1) parts.push(h('div', { class: 'nav' }, run.idxs.map((_, j) => h('button', { class: (j === k ? 'cur' : run.answers[j] !== null ? 'done' : ''), onclick: () => { run.i = j; renderQuestion(); } }, j + 1))));
+  if (q.definition) parts.push(h('div', { class: 'q-def' }, h('b', {}, 'Consigne de la question'), q.definition));
   if (q.textIndex !== undefined && d.texts[q.textIndex]) { const t = d.texts[q.textIndex]; parts.push(h('div', { class: 'reading' }, t.title ? h('b', { class: 't' }, t.title) : null, t.content)); }
-  const autoRef = {};
-  if (q.audioIndex !== undefined && d.audios && d.audios[q.audioIndex]) parts.push(audioPanel(d.audios[q.audioIndex], q.audioIndex, q, autoRef));
+  let panel = null;
+  if (q.audioIndex !== undefined && d.audios && d.audios[q.audioIndex]) { panel = audioPanel(d.audios[q.audioIndex], q.audioIndex, q); parts.push(panel); }
   parts.push(h('p', { class: 'qtext' }, q.prompt));
   const opts = h('div', { class: 'opts' }, q.options.map((o, i) => {
     let cls = 'opt';
@@ -583,18 +773,23 @@ function renderQuestion() {
     h('span', { class: 'sub' }, exam ? '' : 'Score : ' + score() + '/' + n), h('span', { class: 'sp' }),
     exam && k > 0 ? h('button', { onclick: () => { run.i--; renderQuestion(); } }, 'Précédent') : null,
     (exam || done) ? h('button', { class: 'primary', onclick: () => { if (last) { if (exam && run.answers.includes(null) && !confirm('Certaines questions n’ont pas de réponse. Terminer quand même ?')) return; finishRun(); } else { run.i++; renderQuestion(); } } }, last ? 'Terminer' : 'Suivant') : null,
-    h('button', { class: 'small', onclick: () => { if (confirm('Quitter cette simulation ? Ta progression sera perdue.')) { stopTimer(); run = null; run0(); } } }, 'Quitter')));
+    h('button', { class: 'small', onclick: () => { if (confirm('Quitter cette simulation ? Ta progression sera perdue.')) { stopTimer(); run = null; state.admin ? showAdmin() : showSection(); } } }, 'Quitter')));
   setView(h('div', { class: 'player card' }, parts));
-  const startAudio = () => { if (d.autoStart && autoRef.start) autoRef.start(); };
-  if (d.instruction && !done) speakInstruction(d.instruction, startAudio);
-  else if (!done) startAudio();
+  autoFlow(q, panel);
 }
-function run0() { state.admin && run === null && $('#admin-btn').classList.contains('hidden') ? showAdmin() : (run && run.preview ? showAdmin() : showLibrary()); }
 function score() { let s = 0; run.idxs.forEach((_, k) => { if (run.answers[k] === qOf(k).correctIndex) s++; }); return s; }
-function pick(i) { const k = run.i; if (run.mode === 'exam') { run.answers[k] = i; renderQuestion(); } else if (!run.locked[k]) { run.answers[k] = i; run.locked[k] = true; renderQuestion(); } }
+function pick(i) {
+  const k = run.i;
+  if (run.mode === 'exam') {
+    run.answers[k] = i;
+    document.querySelectorAll('#view .opts .opt').forEach((b, j) => b.classList.toggle('sel', j === i));
+    document.querySelectorAll('#view .nav button').forEach((b, j) => { if (j !== k && run.answers[j] !== null) b.classList.add('done'); });
+  } else if (!run.locked[k]) { run.answers[k] = i; run.locked[k] = true; renderQuestion(); }
+}
 async function finishRun() {
   stopTimer();
-  const r = run, n = r.idxs.length, s = score(), pct = Math.round(s / n * 100), secs = Math.round((Date.now() - r.t0) / 1000), d = r.sim.data, cats = d.categoryNames || {};
+  const r = run; r.finished = true;
+  const n = r.idxs.length, s = score(), pct = Math.round(s / n * 100), secs = Math.round((Date.now() - r.t0) / 1000), d = r.sim.data, cats = d.categoryNames || {};
   const by = {}; r.idxs.forEach((_, k) => { const q = qOf(k); const c = by[q.category] || (by[q.category] = { score: 0, total: 0 }); c.total++; if (r.answers[k] === q.correctIndex) c.score++; });
   if (!r.preview && !r.noSave) {
     const b = bestOf(r.sim.id); if (!b || pct > b.pct) ls('tcf_best_' + r.sim.id, { pct, score: s, total: n, date: new Date().toISOString() });
@@ -612,32 +807,27 @@ async function finishRun() {
     h('div', { class: 'row', style: 'margin-top:18px' },
       h('button', { class: 'primary', onclick: () => startRun(r.sim, r.sim.data.questions.map((_, i) => i), r.mode, r.student, r.preview) }, 'Recommencer'),
       missed.length ? h('button', { onclick: () => startRun(r.sim, missed.map(k => r.idxs[k]), 'practice', r.student, r.preview, true) }, 'Refaire seulement les erreurs') : null,
-      h('button', { onclick: () => { run = null; r.preview ? showAdmin() : showLibrary(); } }, r.preview ? 'Retour à l’admin' : 'Bibliothèque'))));
+      h('button', { onclick: () => { run = null; r.preview || state.admin ? showAdmin() : showSection(); } }, r.preview ? 'Retour à l’admin' : 'Bibliothèque'))));
 }
 
-// ====================== admin ======================
+// ====================== teacher access + admin ======================
 let adminTab = 'sims', adminSims = [], importQueue = [];
-function askPassword() {
-  return new Promise(res => {
-    const pw = h('input', { type: 'password', placeholder: 'Mot de passe', autofocus: true });
-    const err = h('div', { class: 'warn hidden' }, 'Mot de passe incorrect.');
-    const close = v => { m.remove(); res(v); };
-    const go = () => { if (pw.value === ADMIN_PASSWORD) close(true); else { err.classList.remove('hidden'); pw.select(); } };
-    pw.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-    const m = h('div', { class: 'modal' }, h('div', { class: 'card', style: 'max-width:360px' }, h('h3', { style: 'margin-top:0' }, 'Accès administrateur'), pw, err, h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'primary', onclick: go }, 'Entrer'), h('button', { onclick: () => close(false) }, 'Annuler'))));
-    $('#modal-host').append(m); pw.focus();
-  });
+function showAdminLogin() {
+  if (sessionStorage.getItem('tcf_admin')) { showAdmin(); return; }
+  $('#admin-password-input').value = ''; $('#admin-auth-error').classList.add('hidden');
+  $('#admin-auth-modal').classList.remove('hidden'); setTimeout(() => $('#admin-password-input').focus(), 30);
 }
-async function enterAdmin() {
-  if (!sessionStorage.getItem('tcf_admin')) { if (!(await askPassword())) return; try { sessionStorage.setItem('tcf_admin', '1'); } catch (e) { } }
-  showAdmin();
+function closeAdminLogin() { $('#admin-auth-modal').classList.add('hidden'); }
+function verifyAdminPassword() {
+  if ($('#admin-password-input').value === ADMIN_PASSWORD) { try { sessionStorage.setItem('tcf_admin', '1'); } catch (e) { } closeAdminLogin(); showAdmin(); }
+  else { $('#admin-auth-error').classList.remove('hidden'); $('#admin-password-input').select(); }
 }
 async function showAdmin(tab) {
   stopTimer(); run = null; state.admin = true; if (tab) adminTab = tab;
-  $('#admin-btn').classList.add('hidden'); $('#to-student').classList.remove('hidden'); $('#subtitle').textContent = 'Espace administrateur';
+  $('#exit-admin-btn').classList.remove('hidden'); setBar(null);
   const tabs = h('div', { class: 'tabs' }, [['sims', 'Simulations'], ['import', 'Ajouter / Importer'], ['results', 'Résultats']].map(([k, t]) => h('button', { class: 'tab' + (adminTab === k ? ' on' : ''), onclick: () => showAdmin(k) }, t)));
   const body = h('div', { id: 'admin-body' }, h('div', { class: 'empty' }, 'Chargement…'));
-  setView(tabs, body);
+  setView(h('h2', { style: 'margin:0 0 4px' }, 'Espace enseignant'), h('p', { class: 'sub', style: 'margin-bottom:14px' }, 'Gère les simulations TCF, importe des quiz et consulte les résultats.'), tabs, body);
   try { if (adminTab === 'sims' || adminTab === 'import') { adminSims = await dbListSims(true); showBanner(''); } }
   catch (e) { console.error(e); showBanner(/relation|does not exist|schema cache/i.test(e.message || '') ? SETUP_HINT : 'Error: ' + (e.message || e)); adminSims = []; }
   if (adminTab === 'sims') renderAdminSims(); else if (adminTab === 'import') renderImport(); else renderResults();
@@ -723,10 +913,11 @@ async function saveQueue() {
 }
 
 // ---- editor ----
-function blank() { return { id: null, title: '', skill: 'grammar', level: '', description: '', minutes: 0, published: false, data: { texts: [], audios: [], categoryNames: { general: 'Général' }, questions: [] } }; }
+function blank() { return { id: null, title: '', skill: 'grammar', level: '', description: '', minutes: 0, published: false, data: { texts: [], audios: [], categoryNames: { general: 'Général' }, questions: [], settings: cleanSettings({}) } }; }
 async function openEditor(id) {
   let sim; try { sim = id ? deep(await dbGetSim(id)) : blank(); } catch (e) { return toast(e.message, true); }
   sim.data = sim.data || {}; sim.data.texts = sim.data.texts || []; sim.data.audios = (sim.data.audios || []).map(cleanAudio); sim.data.categoryNames = sim.data.categoryNames || {}; sim.data.questions = sim.data.questions || [];
+  sim.data.settings = cleanSettings(sim.data.settings);
   if (!Object.keys(sim.data.categoryNames).length) sim.data.categoryNames.general = 'Général';
   let dirty = false; const mark = () => { dirty = true; };
   const host = h('div', { class: 'card' }); const modal = h('div', { class: 'modal' }, host);
@@ -743,15 +934,18 @@ async function openEditor(id) {
         h('div', {}, h('label', { class: 'f' }, 'Timer (min, exam mode)'), h('input', { type: 'number', min: 0, value: sim.minutes, oninput: e => { sim.minutes = +e.target.value || 0; mark(); } })),
         h('div', {}, h('label', { class: 'f' }, 'Status'), h('select', { onchange: e => { sim.published = e.target.value === '1'; mark(); } }, h('option', { value: '0', selected: !sim.published }, 'Draft'), h('option', { value: '1', selected: sim.published }, 'Published')))),
       h('label', { class: 'f' }, 'Description (shown on the card)'), h('input', { value: sim.description, oninput: e => { sim.description = e.target.value; mark(); } }),
-      h('label', { class: 'f' }, 'Generic instruction (read aloud before each question, optional)'),
-      h('input', { value: D.instruction || '', placeholder: 'Ex. Écoutez le document sonore et répondez à la question.', oninput: e => { D.instruction = e.target.value; mark(); } }),
-      h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer' },
-        h('input', { type: 'checkbox', style: 'width:auto', checked: !!D.autoStart, onchange: e => { D.autoStart = e.target.checked; mark(); } }),
-        'Auto-start audio/video on each question'
-      ),
       h('h3', { style: 'margin:20px 0 6px' }, 'Categories'), h('div', { class: 'sub' }, 'Used for the score breakdown at the end.'),
       h('div', {}, Object.entries(D.categoryNames).map(([k, v]) => h('div', { class: 'oprow' }, h('code', { style: 'min-width:90px' }, k), h('input', { value: v, oninput: e => { D.categoryNames[k] = e.target.value; mark(); } }), h('button', { class: 'small danger', onclick: () => { if (D.questions.some(q => q.category === k)) return toast('This category is still used by a question.', true); delete D.categoryNames[k]; mark(); paint(); } }, '×')))),
       h('button', { class: 'small', onclick: () => { const nm = (prompt('New category name (e.g. Subjonctif):') || '').trim(); if (!nm) return; const key = nm.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'cat' + Date.now(); D.categoryNames[key] = nm; mark(); paint(); } }, '+ Category'),
+      h('h3', { style: 'margin:20px 0 6px' }, 'Default spoken instruction & timing (start of each question)'),
+      h('div', { class: 'sub' }, 'Read aloud at the beginning of each question (unless overridden on the question), then audio starts automatically.'),
+      h('textarea', { rows: 2, placeholder: 'Vous allez entendre un document sonore. Écoutez-le attentivement, puis choisissez la bonne réponse.', value: D.settings.intro, oninput: e => { D.settings.intro = e.target.value; mark(); } }),
+      h('div', { class: 'cols' },
+        h('div', {}, h('label', { class: 'f' }, 'Accent'), h('select', { onchange: e => { D.settings.introLang = e.target.value; mark(); } }, Object.entries(ACCENTS).map(([k, v]) => h('option', { value: k, selected: k === D.settings.introLang }, v)))),
+        h('div', {}, h('label', { class: 'f' }, 'Speed'), h('input', { type: 'number', step: '0.1', min: '0.5', max: '1.5', value: D.settings.introRate, oninput: e => { D.settings.introRate = +e.target.value || 1; mark(); } })),
+        h('div', {}, h('label', { class: 'f' }, 'Read on'), h('select', { onchange: e => { D.settings.introMode = e.target.value; mark(); } }, h('option', { value: 'all', selected: D.settings.introMode === 'all' }, 'Every question'), h('option', { value: 'audio', selected: D.settings.introMode === 'audio' }, 'Questions with audio only'))),
+        h('div', {}, h('label', { class: 'f' }, 'Default wait before start (sec)'), h('input', { type: 'number', min: 0, max: 60, value: D.settings.qDelaySec || 0, oninput: e => { D.settings.qDelaySec = Math.max(0, Math.min(60, parseInt(e.target.value, 10) || 0)); mark(); } }))),
+      h('button', { class: 'small primary', style: 'margin-top:8px', onclick: () => { if (!TTS.supported) return toast('This browser cannot read text aloud.', true); TTS.speakOnce(D.settings.intro, D.settings.introLang, D.settings.introRate); } }, '▶ Test the instruction'),
       h('h3', { style: 'margin:20px 0 6px' }, 'Reading passages (optional)'), h('div', { class: 'sub' }, 'For comprehension texts: write the text once, then link several questions to it.'),
       D.texts.map((t, i) => h('div', { class: 'qcard' }, h('div', { class: 'row' }, h('b', {}, 'Passage ' + (i + 1)), h('span', { class: 'sp' }), h('button', { class: 'small danger', onclick: () => { if (!confirm('Remove this passage? Linked questions will lose it.')) return; D.texts.splice(i, 1); D.questions.forEach(q => { if (q.textIndex === i) delete q.textIndex; else if (q.textIndex > i) q.textIndex--; }); mark(); paint(); } }, 'Remove')), h('input', { placeholder: 'Title (e.g. Société — Le télétravail)', value: t.title, oninput: e => { t.title = e.target.value; mark(); } }), h('textarea', { rows: 6, placeholder: 'Text…', value: t.content, oninput: e => { t.content = e.target.value; mark(); } }))),
       h('button', { class: 'small', onclick: () => { D.texts.push({ title: '', content: '' }); mark(); paint(); } }, '+ Passage'),
@@ -759,14 +953,17 @@ async function openEditor(id) {
       h('div', { class: 'sub' }, 'Add a YouTube clip (audio-only or video) or a text-to-speech script, then link questions to it below.'),
       D.audios.map((a, i) => audioEditor(a, i)),
       h('div', { class: 'row', style: 'margin-top:6px' },
-        h('button', { class: 'small primary', onclick: () => { D.audios.push(cleanAudio({ type: 'youtube', title: '', videoId: '', startSeconds: 0, endSeconds: null, showVideo: false, plays: 2 })); mark(); paint(); } }, '+ YouTube audio/video'),
-        h('button', { class: 'small', onclick: () => { D.audios.push(cleanAudio({ type: 'tts', title: '', script: '', speakers: [{ name: 'Marie', lang: 'fr-FR', gender: 'female' }, { name: 'Paul', lang: 'fr-FR', gender: 'male' }] })); mark(); paint(); } }, '+ TTS script')
+        h('button', { class: 'small primary', onclick: () => { D.audios.push(cleanAudio({ type: 'youtube', title: '', videoId: '', startSeconds: 0, endSeconds: null, showVideo: false, plays: 2, autoStart: true })); mark(); paint(); } }, '+ YouTube audio/video'),
+        h('button', { class: 'small', onclick: () => { D.audios.push(cleanAudio({ type: 'tts', title: '', script: '', autoStart: true, speakers: [{ name: 'Marie', lang: 'fr-FR', gender: 'female' }, { name: 'Paul', lang: 'fr-FR', gender: 'male' }] })); mark(); paint(); } }, '+ TTS script')
       ),
       h('h3', { style: 'margin:20px 0 6px' }, 'Questions (' + D.questions.length + ')'),
       D.questions.map((q, i) => qEditor(q, i)),
-      h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => { D.questions.push({ category: Object.keys(D.categoryNames)[0], prompt: '', options: ['', '', '', ''], correctIndex: 0, explanation: '' }); mark(); paint(); setTimeout(() => modal.scrollTo(0, modal.scrollHeight), 0); } }, '+ Question'), h('span', { class: 'sp' }), h('button', { class: 'primary', onclick: save }, 'Save'))));
+      h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => { D.questions.push({ category: Object.keys(D.categoryNames)[0], definition: '', instruction: '', delaySec: null, prompt: '', options: ['', '', '', ''], correctIndex: 0, explanation: '' }); mark(); paint(); setTimeout(() => modal.scrollTo(0, modal.scrollHeight), 0); } }, '+ Question'), h('span', { class: 'sp' }), h('button', { class: 'primary', onclick: save }, 'Save'))));
     modal.scrollTop = mTop;
   }
+  const autoBox = a => h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:8px;cursor:pointer' },
+    h('input', { type: 'checkbox', style: 'width:auto', checked: !!a.autoStart, onchange: e => { a.autoStart = e.target.checked; mark(); } }),
+    'Start automatically when the question opens (after the spoken instruction)');
   function audioEditor(a, i) {
     if (a.type === 'youtube') {
       const previewHost = h('div', { class: a.showVideo ? 'yt-stage' : 'yt-audio-only' });
@@ -783,6 +980,7 @@ async function openEditor(id) {
           h('input', { type: 'checkbox', style: 'width:auto', checked: !!a.showVideo, onchange: e => { a.showVideo = e.target.checked; mark(); paint(); } }),
           'Show video to student (unchecked = audio only)'
         ),
+        autoBox(a),
         h('div', { class: 'row', style: 'margin-top:8px' },
           h('button', { class: 'small primary', onclick: () => { stopYtClip(); const c = new TcfYtClip(previewHost, a, st => { if (st === 'ready') c.playFromStart(); else if (st === 'error') toast('Invalid YouTube URL/ID', true); }); activeYtClip = c; c.load(); } }, '▶ Test'),
           h('button', { class: 'small', onclick: () => stopYtClip() }, '■ Stop')
@@ -803,16 +1001,21 @@ async function openEditor(id) {
       h('label', { class: 'f' }, 'Speakers (each gets a different voice when the device has several)'), a.speakers.map(spRow),
       h('button', { class: 'small', onclick: () => { a.speakers.push({ name: 'Voix ' + (a.speakers.length + 1), lang: 'fr-FR', gender: '', rate: 1, pitch: 1 }); mark(); paint(); } }, '+ Speaker'),
       h('label', { class: 'f' }, 'Script'), h('textarea', { rows: 7, placeholder: 'Marie: Bonjour, je voudrais un billet pour Lyon.\nPaul: Bien sûr. Aller simple ou aller-retour ?\n[pause 2s]\nMarie: Aller-retour, s\u2019il vous plaît.', value: a.script, oninput: e => { a.script = e.target.value; mark(); } }),
+      autoBox(a),
       h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'small primary', onclick: () => { if (!TTS.supported) return toast('This browser cannot read text aloud.', true); TTS.play(cleanAudio(a), {}, () => { }); } }, '▶ Test'), h('button', { class: 'small', onclick: () => TTS.stop() }, '■ Stop')));
   }
   function qEditor(q, i) {
-    const catSel = h('select', { onchange: e => { q.category = e.target.value; mark(); } }, Object.entries(D.categoryNames).map(([k, v]) => h('option', { value: k, selected: k === q.category }, v)));
-    const auSel = D.audios.length ? h('select', { onchange: e => { if (e.target.value === '') delete q.audioIndex; else q.audioIndex = +e.target.value; mark(); } }, h('option', { value: '' }, 'No audio'), D.audios.map((a, j) => h('option', { value: j, selected: q.audioIndex === j }, 'Audio ' + (j + 1) + (a.title ? ' — ' + a.title.slice(0, 30) : '')))) : null;
-    const txSel = D.texts.length ? h('select', { onchange: e => { if (e.target.value === '') delete q.textIndex; else q.textIndex = +e.target.value; mark(); } }, h('option', { value: '' }, 'No passage'), D.texts.map((t, j) => h('option', { value: j, selected: q.textIndex === j }, 'Passage ' + (j + 1) + (t.title ? ' — ' + t.title.slice(0, 30) : '')))) : null;
+    const catSel = h('select', { style: 'width:auto', onchange: e => { q.category = e.target.value; mark(); } }, Object.entries(D.categoryNames).map(([k, v]) => h('option', { value: k, selected: k === q.category }, v)));
+    const auSel = D.audios.length ? h('select', { style: 'width:auto', onchange: e => { if (e.target.value === '') delete q.audioIndex; else q.audioIndex = +e.target.value; mark(); } }, h('option', { value: '' }, 'No audio'), D.audios.map((a, j) => h('option', { value: j, selected: q.audioIndex === j }, 'Audio ' + (j + 1) + (a.title ? ' — ' + a.title.slice(0, 30) : '')))) : null;
+    const txSel = D.texts.length ? h('select', { style: 'width:auto', onchange: e => { if (e.target.value === '') delete q.textIndex; else q.textIndex = +e.target.value; mark(); } }, h('option', { value: '' }, 'No passage'), D.texts.map((t, j) => h('option', { value: j, selected: q.textIndex === j }, 'Passage ' + (j + 1) + (t.title ? ' — ' + t.title.slice(0, 30) : '')))) : null;
     return h('div', { class: 'qcard' },
       h('div', { class: 'row' }, h('b', {}, 'Q' + (i + 1)), catSel, txSel, auSel, h('span', { class: 'sp' }),
         h('button', { class: 'small', disabled: i === 0, onclick: () => { D.questions.splice(i - 1, 0, D.questions.splice(i, 1)[0]); mark(); paint(); } }, '↑'), h('button', { class: 'small', disabled: i === D.questions.length - 1, onclick: () => { D.questions.splice(i + 1, 0, D.questions.splice(i, 1)[0]); mark(); paint(); } }, '↓'),
         h('button', { class: 'small', onclick: () => { D.questions.splice(i + 1, 0, deep(q)); mark(); paint(); } }, 'Duplicate'), h('button', { class: 'small danger', onclick: () => { D.questions.splice(i, 1); mark(); paint(); } }, 'Delete')),
+      h('div', { class: 'cols' },
+        h('div', {}, h('label', { class: 'f' }, 'Question definition / brief (shown on portal)'), h('input', { value: q.definition || '', placeholder: 'Ex. Dialogue court — Comprendre le lieu', oninput: e => { q.definition = e.target.value; mark(); } })),
+        h('div', {}, h('label', { class: 'f' }, 'Spoken instruction override (optional)'), h('input', { value: q.instruction || '', placeholder: 'Uses simulation default if empty', oninput: e => { q.instruction = e.target.value; mark(); } })),
+        h('div', {}, h('label', { class: 'f' }, 'Wait before start (sec, blank = default)'), h('input', { type: 'number', min: 0, max: 60, value: q.delaySec === null || q.delaySec === undefined ? '' : q.delaySec, placeholder: String(D.settings.qDelaySec || 0), oninput: e => { const raw = e.target.value.trim(); q.delaySec = raw === '' ? null : Math.max(0, Math.min(60, parseInt(raw, 10) || 0)); mark(); } }))),
       h('label', { class: 'f' }, 'Question'), h('textarea', { rows: 2, value: q.prompt, oninput: e => { q.prompt = e.target.value; mark(); } }),
       h('label', { class: 'f' }, 'Options (select the correct one)'),
       q.options.map((o, j) => h('div', { class: 'oprow' }, h('input', { type: 'radio', name: 'c' + i + '_' + Math.random(), checked: q.correctIndex === j, onchange: () => { q.correctIndex = j; mark(); } }), h('input', { value: o, oninput: e => { q.options[j] = e.target.value; mark(); } }),
@@ -845,7 +1048,7 @@ async function renderResults() {
     const top = h('div', { class: 'row', style: 'margin-bottom:12px' },
       h('select', { style: 'max-width:280px', onchange: e => { f = e.target.value; draw(); } }, h('option', { value: '' }, 'All simulations'), titles.map(t => h('option', { value: t, selected: t === f }, t))),
       h('span', { class: 'badge' }, list.length + ' attempts'), list.length ? h('span', { class: 'badge g' }, 'Average ' + avg + ' %') : null, h('span', { class: 'sp' }),
-      h('button', { onclick: () => download('tcf-results.csv', '﻿' + ['Date,Student,Simulation,Score,Total,Percent,Mode,Seconds', ...list.map(r => [new Date(r.created_at).toLocaleString(), r.student_name, r.sim_title, r.score, r.total, r.pct, r.mode, r.seconds].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','))].join('\n'), 'text/csv'), disabled: !list.length }, 'Export CSV'));
+      h('button', { onclick: () => download('tcf-results.csv', '\ufeff' + ['Date,Student,Simulation,Score,Total,Percent,Mode,Seconds', ...list.map(r => [new Date(r.created_at).toLocaleString(), r.student_name, r.sim_title, r.score, r.total, r.pct, r.mode, r.seconds].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','))].join('\n'), 'text/csv'), disabled: !list.length }, 'Export CSV'));
     const tbl = list.length ? h('div', { class: 'card tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['Date', 'Student', 'Simulation', 'Score', '%', 'Mode', 'Time', ''].map(x => h('th', {}, x)))), h('tbody', {}, list.map(r => h('tr', {}, h('td', {}, new Date(r.created_at).toLocaleString()), h('td', {}, r.student_name || '—'), h('td', {}, r.sim_title), h('td', {}, r.score + '/' + r.total), h('td', {}, h('b', {}, r.pct + ' %')), h('td', {}, r.mode === 'exam' ? 'Exam' : 'Practice'), h('td', {}, fmtTime(r.seconds || 0)), h('td', {}, h('button', { class: 'small danger', onclick: async () => { if (!confirm('Delete this result?')) return; const { error } = await sb.from('tcf_results').delete().eq('id', r.id); if (error) return toast(error.message, true); rows = rows.filter(x => x.id !== r.id); draw(); } }, '×'))))))) : h('div', { class: 'card empty' }, 'No results yet.');
     body.replaceChildren(top, tbl);
   };
@@ -853,9 +1056,12 @@ async function renderResults() {
 }
 
 // ====================== boot ======================
-$('#admin-btn').addEventListener('click', enterAdmin);
-$('#to-student').addEventListener('click', showLibrary);
-showLibrary();
+$('#teacher-btn').addEventListener('click', showAdminLogin);
+$('#exit-admin-btn').addEventListener('click', showHome);
+$('#admin-auth-form').addEventListener('submit', e => { e.preventDefault(); verifyAdminPassword(); });
+$('#admin-auth-cancel').addEventListener('click', closeAdminLogin);
+$('#admin-auth-modal').addEventListener('pointerdown', e => { if (e.target === e.currentTarget) closeAdminLogin(); });
+showHome();
 </script>
 </body>
 </html>
