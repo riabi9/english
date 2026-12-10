@@ -460,7 +460,16 @@ class TcfYtClip {
 // ====================== text-to-speech (browser voices) ======================
 const ACCENTS = { 'fr-FR': 'France', 'fr-CA': 'Canada (Québec)', 'fr-BE': 'Belgique', 'fr-CH': 'Suisse' };
 function cleanAudio(a) {
-  const type = a && (a.type === 'youtube' || a.videoId) ? 'youtube' : 'tts';
+  const type = a && (a.type === 'mp3' || a.url) ? 'mp3' : (a && (a.type === 'youtube' || a.videoId) ? 'youtube' : 'tts');
+  if (type === 'mp3') {
+    return {
+      type: 'mp3',
+      autoStart: !!(a && a.autoStart),
+      title: String((a && a.title) || ''),
+      plays: a && a.plays !== undefined ? Math.max(0, parseInt(a.plays, 10) || 0) : 2,
+      url: String((a && a.url) || '').trim()
+    };
+  }
   if (type === 'youtube') {
     return {
       type: 'youtube',
@@ -613,7 +622,87 @@ function ytAudioPanel(a, idx, onEnded) {
   return panel;
 }
 
+let activeHtmlAudio = null;
+function stopHtmlAudio() {
+  if (activeHtmlAudio) {
+    try { activeHtmlAudio.pause(); activeHtmlAudio.currentTime = 0; } catch (e) { }
+    activeHtmlAudio = null;
+  }
+}
+
+function mp3AudioPanel(a, idx, onEnded) {
+  const exam = isExam();
+  const limit = exam && a.plays > 0 ? a.plays : 0;
+  run.plays = run.plays || {};
+  const used = () => run.plays[idx] || 0;
+
+  const btn = h('button', { class: 'primary' }, '▶ Écouter');
+  const info = h('span', { class: 'sub' });
+  const speed = h('select', { style: 'width:auto;padding:4px 8px' }, [['0.8', 'Lent'], ['1', 'Normal'], ['1.2', 'Rapide']].map(([v, t]) => h('option', { value: v, selected: v === '1' }, t)));
+
+  stopHtmlAudio();
+  const audioEl = new Audio(a.url);
+  audioEl.preload = 'auto';
+  activeHtmlAudio = audioEl;
+
+  let playing = false;
+  const paint = st => {
+    playing = st === 'playing';
+    const left = limit ? limit - used() : null;
+    if (st === 'error') {
+      btn.textContent = 'Fichier introuvable';
+      btn.disabled = true;
+      info.textContent = a.url ? 'Vérifie le chemin : ' + a.url : 'Aucune URL audio';
+      return;
+    }
+    btn.textContent = playing ? '■ Arrêter' : (used() ? '▶ Réécouter' : '▶ Écouter');
+    btn.disabled = !playing && left !== null && left <= 0;
+    info.textContent = limit ? 'Écoutes restantes : ' + Math.max(0, limit - used()) : '';
+  };
+
+  const startNow = () => {
+    if (playing) return;
+    if (!a.url) { paint('error'); return; }
+    if (limit && used() >= limit) return;
+    run.plays[idx] = used() + 1;
+    audioEl.playbackRate = exam ? 1 : (+speed.value || 1);
+    audioEl.currentTime = 0;
+    paint('playing');
+    const p = audioEl.play();
+    if (p && p.catch) p.catch(() => paint('paused'));
+  };
+
+  audioEl.addEventListener('ended', () => {
+    paint('idle');
+    if (onEnded) onEnded();
+  });
+  audioEl.addEventListener('error', () => paint('error'));
+
+  btn.addEventListener('click', () => {
+    if (playing) {
+      audioEl.pause();
+      audioEl.currentTime = 0;
+      paint('paused');
+      return;
+    }
+    startNow();
+  });
+
+  paint('idle');
+  const panel = h('div', { class: 'reading', style: 'white-space:normal' },
+    h('div', { class: 'row' },
+      h('b', {}, '🎧 ' + (run.sim.data.audios.length > 1 ? 'Document ' + (idx + 1) + '/' + run.sim.data.audios.length + ' — ' : '') + (a.title || 'Document sonore')),
+      h('span', { class: 'sp' }),
+      exam ? null : [h('span', { class: 'sub' }, 'Vitesse'), speed]
+    ),
+    h('div', { class: 'row', style: 'margin-top:8px' }, btn, info)
+  );
+  panel.startAuto = startNow;
+  return panel;
+}
+
 function audioPanel(a, idx, q, onEnded) {
+  if (a.type === 'mp3' || a.url) return mp3AudioPanel(a, idx, onEnded);
   if (a.type === 'youtube' || a.videoId) return ytAudioPanel(a, idx, onEnded);
   const exam = isExam(); const limit = exam && a.plays > 0 ? a.plays : 0; run.plays = run.plays || {};
   const used = () => run.plays[idx] || 0;
@@ -1103,7 +1192,7 @@ function renderGrid() {
 }
 
 // ====================== player ======================
-function stopTimer() { clearDelayTimer(); TTS.stop(); stopYtClip(); if (timerId) { clearInterval(timerId); timerId = null; } }
+function stopTimer() { clearDelayTimer(); TTS.stop(); stopYtClip(); stopHtmlAudio(); stopHtmlAudio(); if (timerId) { clearInterval(timerId); timerId = null; } }
 async function openSim(id, preview) {
   try { const row = await dbGetSim(id); showIntro(row, !!preview); }
   catch (e) { console.error(e); toast('Impossible d’ouvrir cette simulation.', true); }
@@ -1300,10 +1389,62 @@ async function exportOne(id) { try { const r = await dbGetSim(id); download((r.t
 async function exportAll() { try { const out = []; for (const s of adminSims) { const r = await dbGetSim(s.id); out.push({ title: r.title, skill: r.skill, level: r.level, description: r.description, minutes: r.minutes, published: r.published, data: r.data }); } download('tcf-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(out, null, 1)); } catch (e) { toast(e.message, true); } }
 
 // ---- import ----
+function downloadSampleMp3Json() {
+  const sample = {
+    title: 'TCF Compréhension Orale — Test 1',
+    skill: 'listening',
+    level: 'B1',
+    description: '29 questions de compréhension orale (audios hébergés sur GitHub).',
+    minutes: 25,
+    published: false,
+    data: {
+      settings: {
+        intro: '',
+        introLang: 'fr-FR',
+        introRate: 1,
+        introMode: 'audio',
+        qDelaySec: 1
+      },
+      categoryNames: {
+        listening: 'Compréhension orale'
+      },
+      audios: [
+        { type: 'mp3', title: 'Document 1', url: 'audios/test1/q01.mp3', plays: 1, autoStart: true },
+        { type: 'mp3', title: 'Document 2', url: 'audios/test1/q02.mp3', plays: 1, autoStart: true }
+      ],
+      questions: [
+        {
+          category: 'listening',
+          level: 'A1',
+          audioIndex: 0,
+          isTtsQuestion: true,
+          ttsText: 'Où se passe la scène ?',
+          prompt: 'Où se passe la scène ?',
+          options: ['À la gare', 'À la boulangerie', 'À la banque', 'À la pharmacie'],
+          correctIndex: 1,
+          explanation: 'On entend : « Une baguette bien cuite, s’il vous plaît. »'
+        },
+        {
+          category: 'listening',
+          level: 'A2',
+          audioIndex: 1,
+          isTtsQuestion: true,
+          ttsText: 'À quelle heure commence la réunion ?',
+          prompt: 'À quelle heure commence la réunion ?',
+          options: ['À 9 h 00', 'À 10 h 30', 'À 14 h 00', 'À 16 h 15'],
+          correctIndex: 1,
+          explanation: 'Le directeur précise que la réunion est décalée à dix heures et demie.'
+        }
+      ]
+    }
+  };
+  download('tcf-oral-github-template.json', JSON.stringify(sample, null, 2));
+}
+
 function renderImport() {
   const body = $('#admin-body');
   const input = h('input', { type: 'file', multiple: true, accept: '.html,.htm,.json', class: 'hidden', onchange: e => readFiles([...e.target.files]) });
-  const drop = h('div', { class: 'drop' }, h('b', {}, 'Drop your quiz files here'), h('div', {}, 'HTML quizzes (the same format as your TCF files) or JSON exports. You can add several at once.'), h('div', { style: 'margin-top:12px' }, h('button', { class: 'primary', onclick: () => input.click() }, 'Choose files')), input);
+  const drop = h('div', { class: 'drop' }, h('b', {}, 'Drop your quiz files here'), h('div', {}, 'HTML quizzes or JSON files (including bulk GitHub MP3 tests). You can add several at once.'), h('div', { class: 'row', style: 'justify-content:center;margin-top:12px' }, h('button', { class: 'primary', onclick: () => input.click() }, 'Choose files'), h('button', { onclick: downloadSampleMp3Json }, 'Download GitHub MP3 JSON template')), input);
   ['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
   drop.addEventListener('drop', e => readFiles([...e.dataTransfer.files]));
@@ -1403,7 +1544,8 @@ async function openEditor(id) {
       h('div', { class: 'sub' }, 'Add a YouTube clip (audio-only or video) or a text-to-speech script, then link questions or add a TTS question right after audio.'),
       D.audios.map((a, i) => audioEditor(a, i)),
       h('div', { class: 'row', style: 'margin-top:6px' },
-        h('button', { class: 'small primary', onclick: () => { D.audios.push(cleanAudio({ type: 'youtube', title: '', videoId: '', startSeconds: 0, endSeconds: null, showVideo: false, plays: 2, autoStart: true })); mark(); paint(); } }, '+ YouTube audio/video'),
+        h('button', { class: 'small primary', onclick: () => { D.audios.push(cleanAudio({ type: 'mp3', title: '', url: 'audios/', plays: 2, autoStart: true })); mark(); paint(); } }, '+ MP3 / GitHub audio'),
+        h('button', { class: 'small', onclick: () => { D.audios.push(cleanAudio({ type: 'youtube', title: '', videoId: '', startSeconds: 0, endSeconds: null, showVideo: false, plays: 2, autoStart: true })); mark(); paint(); } }, '+ YouTube audio/video'),
         h('button', { class: 'small', onclick: () => { D.audios.push(cleanAudio({ type: 'tts', title: '', script: '', autoStart: true, speakers: [{ name: 'Marie', lang: 'fr-FR', gender: 'female' }, { name: 'Paul', lang: 'fr-FR', gender: 'male' }] })); mark(); paint(); } }, '+ TTS script')
       ),
       h('h3', { style: 'margin:20px 0 6px' }, 'Questions (' + D.questions.length + ')'),
@@ -1420,6 +1562,21 @@ async function openEditor(id) {
     'Start automatically when the question opens (after the spoken instruction)');
   function audioEditor(a, i) {
     const addAfterAudioBtn = h('button', { class: 'small primary', onclick: () => { D.questions.push(makeBlankQuestion(D, i)); mark(); paint(); setTimeout(() => modal.scrollTo(0, modal.scrollHeight), 0); } }, '+ TTS Question after this audio');
+    if (a.type === 'mp3') {
+      return h('div', { class: 'qcard' },
+        h('div', { class: 'row' }, h('b', {}, 'Audio ' + (i + 1) + ' (MP3 / GitHub)'), h('span', { class: 'sp' }), addAfterAudioBtn, h('button', { class: 'small danger', onclick: () => { if (!confirm('Remove this audio?')) return; stopHtmlAudio(); D.audios.splice(i, 1); D.questions.forEach(q => { if (q.audioIndex === i) delete q.audioIndex; else if (q.audioIndex > i) q.audioIndex--; }); mark(); paint(); } }, 'Remove')),
+        h('div', { class: 'cols' },
+          h('div', {}, h('label', { class: 'f' }, 'Title'), h('input', { value: a.title, placeholder: 'Ex. Question 1', oninput: e => { a.title = e.target.value; mark(); } })),
+          h('div', {}, h('label', { class: 'f' }, 'Relative Path or Full URL'), h('input', { value: a.url, placeholder: 'audios/test1/q01.mp3', oninput: e => { a.url = e.target.value; mark(); } })),
+          h('div', {}, h('label', { class: 'f' }, 'Plays in exam (0 = unlimited)'), h('input', { type: 'number', min: 0, value: a.plays, oninput: e => { a.plays = Math.max(0, parseInt(e.target.value, 10) || 0); mark(); } }))
+        ),
+        autoBox(a),
+        h('div', { class: 'row', style: 'margin-top:8px' },
+          h('button', { class: 'small primary', onclick: () => { stopHtmlAudio(); if (!a.url.trim()) return toast('Enter the MP3 path or URL first.', true); const el = new Audio(a.url.trim()); activeHtmlAudio = el; el.onerror = () => toast('Could not load MP3: ' + a.url, true); el.play().catch(() => toast('Playback blocked or invalid URL.', true)); } }, '▶ Test'),
+          h('button', { class: 'small', onclick: () => stopHtmlAudio() }, '■ Stop')
+        )
+      );
+    }
     if (a.type === 'youtube') {
       const previewHost = h('div', { class: a.showVideo ? 'yt-stage' : 'yt-audio-only' });
       return h('div', { class: 'qcard' },
