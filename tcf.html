@@ -86,6 +86,10 @@ body.sect-mode #sect-bar{display:flex}
 .lp-d{font-size:14.5px;color:#78716c;margin:0 0 14px;line-height:1.45}
 .lp-err{font-size:13.5px;font-weight:600;color:#dc2626;margin:6px 0 0}
 .lp-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+
+.q-img-box{margin:10px 0 14px;text-align:center}
+.q-img-box img{max-width:100%;max-height:280px;border-radius:14px;border:1px solid var(--line);background:#fff;object-fit:contain;box-shadow:0 4px 14px rgba(28,25,23,.06)}
+
 /* ---- player ---- */
 .player{max-width:760px;margin:0 auto}
 .reading{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;white-space:pre-line;font-size:15px;line-height:1.7;margin:0 0 16px}
@@ -289,7 +293,8 @@ function cleanSettings(s) {
     introLang: ACCENTS[s.introLang] ? s.introLang : 'fr-FR',
     introRate: Math.min(1.5, Math.max(.5, +s.introRate || 1)),
     introMode: s.introMode === 'audio' ? 'audio' : 'all',
-    qDelaySec: Math.max(0, Math.min(60, parseInt(s.qDelaySec, 10) || 0))
+    qDelaySec: Math.max(0, Math.min(60, parseInt(s.qDelaySec, 10) || 0)),
+    githubBase: String(s.githubBase || '').trim()
   };
 }
 function normalizeData(raw) {
@@ -315,6 +320,7 @@ function normalizeData(raw) {
       definition: String(q.definition || ''),
       instruction: String(q.instruction || ''),
       delaySec: q.delaySec !== undefined && q.delaySec !== '' && q.delaySec !== null ? Math.max(0, Math.min(60, parseInt(q.delaySec, 10) || 0)) : null,
+      image: String((q && q.image) || '').trim(),
       prompt: (q.prompt && q.prompt.trim()) ? q.prompt : ttsText,
       isTtsQuestion,
       ttsText: String(q.ttsText || ''),
@@ -329,6 +335,7 @@ function normalizeData(raw) {
     if (!nq.explanation) warnings.push(`Question ${n} has no explanation.`);
     out.questions.push(nq);
   });
+  if (raw && raw.githubBase && !out.settings.githubBase) out.settings.githubBase = String(raw.githubBase).trim();
   if (!out.questions.length) warnings.push('No valid question found.');
   return { data: out, warnings };
 }
@@ -641,7 +648,8 @@ function mp3AudioPanel(a, idx, onEnded) {
   const speed = h('select', { style: 'width:auto;padding:4px 8px' }, [['0.8', 'Lent'], ['1', 'Normal'], ['1.2', 'Rapide']].map(([v, t]) => h('option', { value: v, selected: v === '1' }, t)));
 
   stopHtmlAudio();
-  const audioEl = new Audio(a.url);
+  const resolvedUrl = resolveAssetUrl(a.url);
+  const audioEl = new Audio(resolvedUrl);
   audioEl.preload = 'auto';
   activeHtmlAudio = audioEl;
 
@@ -652,7 +660,7 @@ function mp3AudioPanel(a, idx, onEnded) {
     if (st === 'error') {
       btn.textContent = 'Fichier introuvable';
       btn.disabled = true;
-      info.textContent = a.url ? 'Vérifie le chemin : ' + a.url : 'Aucune URL audio';
+      info.textContent = resolvedUrl ? 'Vérifie le chemin : ' + resolvedUrl : 'Aucune URL audio';
       return;
     }
     btn.textContent = playing ? '■ Arrêter' : (used() ? '▶ Réécouter' : '▶ Écouter');
@@ -662,7 +670,7 @@ function mp3AudioPanel(a, idx, onEnded) {
 
   const startNow = () => {
     if (playing) return;
-    if (!a.url) { paint('error'); return; }
+    if (!resolvedUrl) { paint('error'); return; }
     if (limit && used() >= limit) return;
     run.plays[idx] = used() + 1;
     audioEl.playbackRate = exam ? 1 : (+speed.value || 1);
@@ -934,8 +942,13 @@ async function buildLevelTest() {
       c.category = targetSkill;
       c.sourceSimTitle = row.title || ('Test ' + (idx + 1));
       c.sourceLevel = row.level || '';
+      if (q.image) c.image = resolveAssetUrl(q.image, norm.settings && norm.settings.githubBase);
       if (q.textIndex !== undefined && norm.texts[q.textIndex]) c._rawText = deep(norm.texts[q.textIndex]);
-      if (q.audioIndex !== undefined && norm.audios[q.audioIndex]) c._rawAudio = deep(norm.audios[q.audioIndex]);
+      if (q.audioIndex !== undefined && norm.audios[q.audioIndex]) {
+        const aud = deep(norm.audios[q.audioIndex]);
+        if (aud.type === 'mp3' && aud.url) aud.url = resolveAssetUrl(aud.url, norm.settings && norm.settings.githubBase);
+        c._rawAudio = aud;
+      }
       skillPools[targetSkill].push(c);
     });
   });
@@ -1246,6 +1259,14 @@ function renderQuestion() {
   let panel = null;
   const onAudioDone = () => { if (panel && panel.onClipFinished) panel.onClipFinished(); };
   if (q.audioIndex !== undefined && d.audios && d.audios[q.audioIndex]) { panel = audioPanel(d.audios[q.audioIndex], q.audioIndex, q, onAudioDone); parts.push(panel); }
+  if (q.image && q.image.trim()) {
+    const imgSrc = resolveAssetUrl(q.image.trim());
+    const qImg = h('img', { src: imgSrc, alt: 'Illustration de la question' });
+    qImg.addEventListener('error', () => {
+      qImg.replaceWith(h('div', { class: 'warn' }, 'Image introuvable : ' + imgSrc));
+    });
+    parts.push(h('div', { class: 'q-img-box' }, qImg));
+  }
   let ttsBox = null;
   if (q.isTtsQuestion) {
     ttsBox = ttsQuestionBox(q);
@@ -1427,6 +1448,7 @@ function downloadSampleMp3Json() {
           category: 'listening',
           level: 'A1',
           audioIndex: 0,
+          image: 'images/q01.jpg',
           isTtsQuestion: true,
           ttsText: 'Où se passe la scène ?',
           prompt: 'Où se passe la scène ?',
@@ -1515,10 +1537,29 @@ function makeBlankQuestion(D, afterAudioIdx) {
   }
   return q;
 }
-async const isImgSrc = s => {
+const isImgSrc = s => {
   s = String(s || '').trim();
   return /^data:image\//i.test(s) || /^https?:\/\//i.test(s) || /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(s);
 };
+function resolveAssetUrl(pathOrUrl, baseOverride) {
+  const raw = String(pathOrUrl || '').trim();
+  if (!raw) return '';
+  if (/^(https?:\/\/|data:|blob:|\/)/i.test(raw)) return raw;
+  const cleanRel = raw.replace(/^\.\//, '');
+  let base = String(baseOverride || (run && run.sim && run.sim.data && run.sim.data.settings && run.sim.data.settings.githubBase) || '').trim();
+  if (!base) return cleanRel;
+  // Convert github.com/user/repo/blob/branch/... -> raw.githubusercontent.com/user/repo/branch/...
+  const blobMatch = base.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/?(.*)$/i);
+  if (blobMatch) {
+    const rest = [blobMatch[4], cleanRel].filter(Boolean).join('/');
+    return `https://raw.githubusercontent.com/${blobMatch[1]}/${blobMatch[2]}/${blobMatch[3]}/${rest}`;
+  }
+  const repoMatch = base.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/?$/i);
+  if (repoMatch) {
+    return `https://raw.githubusercontent.com/${repoMatch[1]}/${repoMatch[2]}/main/${cleanRel}`;
+  }
+  return base.replace(/\/+$/, '') + '/' + cleanRel;
+}
 function renderOptionLabel(opt) {
   const txt = String(opt == null ? '' : opt).trim();
   if (!isImgSrc(txt)) return document.createTextNode(txt);
@@ -1535,7 +1576,7 @@ function renderOptionLabel(opt) {
   return wrap;
 }
 
-function openEditor(id) {
+async function openEditor(id) {
   let sim; try { sim = id ? deep(await dbGetSim(id)) : blank(); } catch (e) { return toast(e.message, true); }
   sim.data = sim.data || {}; sim.data.texts = sim.data.texts || []; sim.data.audios = (sim.data.audios || []).map(cleanAudio); sim.data.categoryNames = sim.data.categoryNames || {}; sim.data.questions = sim.data.questions || [];
   sim.data.settings = cleanSettings(sim.data.settings);
@@ -1567,6 +1608,12 @@ function openEditor(id) {
         h('div', {}, h('label', { class: 'f' }, 'Read on'), h('select', { onchange: e => { D.settings.introMode = e.target.value; mark(); } }, h('option', { value: 'all', selected: D.settings.introMode === 'all' }, 'Every question'), h('option', { value: 'audio', selected: D.settings.introMode === 'audio' }, 'Questions with audio only'))),
         h('div', {}, h('label', { class: 'f' }, 'Default wait before start (sec)'), h('input', { type: 'number', min: 0, max: 60, value: D.settings.qDelaySec || 0, oninput: e => { D.settings.qDelaySec = Math.max(0, Math.min(60, parseInt(e.target.value, 10) || 0)); mark(); } }))),
       h('button', { class: 'small primary', style: 'margin-top:8px', onclick: () => { if (!TTS.supported) return toast('This browser cannot read text aloud.', true); TTS.speakOnce(D.settings.intro, D.settings.introLang, D.settings.introRate); } }, '▶ Test the instruction'),
+      h('label', { class: 'f' }, 'GitHub Repository / Raw Base URL (optional — resolves relative paths like audios/... and images/...)'),
+      h('input', {
+        value: D.settings.githubBase || '',
+        placeholder: 'https://github.com/riabi9/english/blob/main  (or leave blank for same-origin / full URLs)',
+        oninput: e => { D.settings.githubBase = e.target.value.trim(); mark(); }
+      }),
       h('h3', { style: 'margin:20px 0 6px' }, 'Reading passages (optional)'), h('div', { class: 'sub' }, 'For comprehension texts: write the text once, then link several questions to it.'),
       D.texts.map((t, i) => h('div', { class: 'qcard' }, h('div', { class: 'row' }, h('b', {}, 'Passage ' + (i + 1)), h('span', { class: 'sp' }), h('button', { class: 'small danger', onclick: () => { if (!confirm('Remove this passage? Linked questions will lose it.')) return; D.texts.splice(i, 1); D.questions.forEach(q => { if (q.textIndex === i) delete q.textIndex; else if (q.textIndex > i) q.textIndex--; }); mark(); paint(); } }, 'Remove')), h('input', { placeholder: 'Title (e.g. Société — Le télétravail)', value: t.title, oninput: e => { t.title = e.target.value; mark(); } }), h('textarea', { rows: 6, placeholder: 'Text…', value: t.content, oninput: e => { t.content = e.target.value; mark(); } }))),
       h('button', { class: 'small', onclick: () => { D.texts.push({ title: '', content: '' }); mark(); paint(); } }, '+ Passage'),
@@ -1672,6 +1719,46 @@ function openEditor(id) {
         ),
         h('button', { class: 'small primary', style: 'margin-top:8px', type: 'button', onclick: () => { if (!TTS.supported) return toast('This browser cannot read text aloud.', true); const txt = String((q.ttsText || q.prompt) || '').trim(); if (!txt) return toast('Enter TTS question text first.', true); TTS.speakOnce(txt, q.ttsLang || 'fr-FR', q.ttsRate || 1); } }, '▶ Test TTS question')
       ) : null,
+      h('label', { class: 'f' }, 'Top Question Image URL / GitHub path (shown above question & options, not as an option)'),
+      (() => {
+        const topImgFile = h('input', {
+          type: 'file',
+          accept: 'image/*',
+          class: 'hidden',
+          onchange: ev => {
+            const f = ev.target.files && ev.target.files[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              const img = new Image();
+              img.onload = () => {
+                const maxW = 720, maxH = 440;
+                let w = img.width, hgt = img.height;
+                const scale = Math.min(1, maxW / w, maxH / hgt);
+                w = Math.max(1, Math.round(w * scale));
+                hgt = Math.max(1, Math.round(hgt * scale));
+                const cv = document.createElement('canvas');
+                cv.width = w; cv.height = hgt;
+                cv.getContext('2d').drawImage(img, 0, 0, w, hgt);
+                q.image = cv.toDataURL('image/jpeg', 0.84);
+                mark(); paint();
+              };
+              img.src = reader.result;
+            };
+            reader.readAsDataURL(f);
+          }
+        });
+        const prevSrc = q.image ? resolveAssetUrl(q.image, D.settings && D.settings.githubBase) : '';
+        return h('div', {},
+          h('div', { class: 'oprow' },
+            h('input', { value: q.image || '', placeholder: 'e.g. images/q01.jpg or https://raw.githubusercontent.com/riabi9/english/main/images/q01.jpg', oninput: e => { q.image = e.target.value; mark(); } }),
+            h('button', { type: 'button', class: 'small', title: 'Upload image', onclick: () => topImgFile.click() }, '🖼'),
+            q.image ? h('button', { type: 'button', class: 'small danger', onclick: () => { q.image = ''; mark(); paint(); } }, '×') : null,
+            topImgFile
+          ),
+          prevSrc ? h('img', { src: prevSrc, alt: '', style: 'max-height:90px;border-radius:8px;border:1px solid var(--line);margin-top:4px' }) : null
+        );
+      })(),
       h('label', { class: 'f' }, 'Question text (shown with options)'), h('textarea', { rows: 2, value: q.prompt, oninput: e => { q.prompt = e.target.value; if (q.isTtsQuestion && !q.ttsText) q.ttsText = e.target.value; mark(); } }),
       h('label', { class: 'f' }, 'Options (select the correct one)'),
       q.options.map((o, j) => {
