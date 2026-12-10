@@ -1067,7 +1067,12 @@ function levelReport(r, A, s, n, secs) {
       return h('div', { class: 'rev' },
         h('div', { class: 'row' }, lvPill(q.level), h('small', {}, skillLabel(q.category, cats) + (q.sourceSimTitle ? ' · ' + q.sourceSimTitle : ''))),
         h('div', { style: 'margin-top:4px' }, h('b', {}, q.prompt)),
-        h('div', {}, r.answers[k] === null ? 'Pas de réponse. ' : 'Ta réponse : ' + q.options[r.answers[k]] + '. ', h('b', { style: 'color:var(--ok)' }, 'Bonne réponse : ' + q.options[q.correctIndex] + '.')),
+        h('div', { class: 'row', style: 'align-items:center;margin-top:4px' },
+  r.answers[k] === null
+    ? h('span', {}, 'Pas de réponse.')
+    : h('span', { style: 'display:inline-flex;align-items:center;gap:6px' }, 'Ta réponse : ', renderOptionLabel(q.options[r.answers[k]])),
+  h('b', { style: 'color:var(--ok);display:inline-flex;align-items:center;gap:6px' }, 'Bonne réponse : ', renderOptionLabel(q.options[q.correctIndex]))
+),
         q.explanation ? h('small', {}, q.explanation) : null);
     }),
     h('div', { class: 'row', style: 'margin-top:18px' },
@@ -1252,7 +1257,7 @@ function renderQuestion() {
     let cls = 'opt';
     if (exam) { if (run.answers[k] === i) cls += ' sel'; }
     else if (done) { if (i === q.correctIndex) cls += ' ok'; else if (i === run.answers[k]) cls += ' bad'; }
-    return h('button', { class: cls, disabled: done && !exam, onclick: () => pick(i) }, o);
+    return h('button', { class: cls, disabled: done && !exam, onclick: () => pick(i) }, renderOptionLabel(o));
   }));
   parts.push(opts);
   if (!exam && done) { const good = run.answers[k] === q.correctIndex; parts.push(h('div', { class: 'fb ' + (good ? 'ok' : 'bad') }, (good ? 'Correct. ' : 'Incorrect. ') + (q.explanation || ''))); }
@@ -1330,7 +1335,12 @@ async function finishRun() {
       return h('div', { class: 'rev' },
         h('small', {}, (cats[q.category] || q.category)),
         h('div', {}, h('b', {}, q.prompt)),
-        h('div', {}, r.answers[k] === null ? 'Pas de réponse. ' : 'Ta réponse : ' + q.options[r.answers[k]] + '. ', h('b', { style: 'color:var(--ok)' }, 'Bonne réponse : ' + q.options[q.correctIndex] + '.')),
+        h('div', { class: 'row', style: 'align-items:center;margin-top:4px' },
+  r.answers[k] === null
+    ? h('span', {}, 'Pas de réponse.')
+    : h('span', { style: 'display:inline-flex;align-items:center;gap:6px' }, 'Ta réponse : ', renderOptionLabel(q.options[r.answers[k]])),
+  h('b', { style: 'color:var(--ok);display:inline-flex;align-items:center;gap:6px' }, 'Bonne réponse : ', renderOptionLabel(q.options[q.correctIndex]))
+),
         q.explanation ? h('small', {}, q.explanation) : null);
     }),
     h('div', { class: 'row', style: 'margin-top:18px' },
@@ -1505,7 +1515,27 @@ function makeBlankQuestion(D, afterAudioIdx) {
   }
   return q;
 }
-async function openEditor(id) {
+async const isImgSrc = s => {
+  s = String(s || '').trim();
+  return /^data:image\//i.test(s) || /^https?:\/\//i.test(s) || /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(s);
+};
+function renderOptionLabel(opt) {
+  const txt = String(opt == null ? '' : opt).trim();
+  if (!isImgSrc(txt)) return document.createTextNode(txt);
+  const wrap = h('span', { style: 'display:inline-flex;align-items:center;gap:10px;vertical-align:middle' });
+  const img = h('img', {
+    src: txt,
+    alt: 'Option',
+    style: 'max-height:110px;max-width:220px;border-radius:10px;object-fit:contain;border:1px solid var(--line);background:#fff'
+  });
+  img.addEventListener('error', () => {
+    img.replaceWith(h('span', { class: 'sub' }, '[Image introuvable : ' + txt + ']'));
+  });
+  wrap.append(img);
+  return wrap;
+}
+
+function openEditor(id) {
   let sim; try { sim = id ? deep(await dbGetSim(id)) : blank(); } catch (e) { return toast(e.message, true); }
   sim.data = sim.data || {}; sim.data.texts = sim.data.texts || []; sim.data.audios = (sim.data.audios || []).map(cleanAudio); sim.data.categoryNames = sim.data.categoryNames || {}; sim.data.questions = sim.data.questions || [];
   sim.data.settings = cleanSettings(sim.data.settings);
