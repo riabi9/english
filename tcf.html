@@ -106,8 +106,10 @@ body.sect-mode #sect-bar{display:flex}
 .nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .nav button{padding:3px 0;width:32px;justify-content:center;font-size:12.5px}
 .nav button.done{background:var(--acc-soft);border-color:var(--acc)}.nav button.cur{background:var(--acc);color:#fff;border-color:var(--acc)}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .stat{background:var(--bg);border-radius:14px;padding:14px}.stat b{display:block;font-size:26px}.stat span{font-size:13px;color:var(--mut)}
+.level-box{background:var(--acc-soft);border:1px solid #c7d2fe;color:#1e1b4b;border-radius:14px;padding:12px 14px;margin-bottom:16px;font-size:14px}
+.level-box b{color:var(--acc);font-size:16px}
 .cat{margin-bottom:12px;font-size:13.5px}.cat .l{display:flex;justify-content:space-between;margin-bottom:4px}
 .rev{border-top:1px solid var(--line);padding:10px 0;font-size:14px}.rev small{color:var(--mut)}
 .timer{font-variant-numeric:tabular-nums;font-weight:700}.timer.low{color:var(--bad)}
@@ -136,6 +138,48 @@ th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em
 .toast.err{background:#b91c1c}
 .banner{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 14px;margin:10px 16px 0;font-size:14px;flex:0 0 auto}
 @media (max-width:720px){.lp{padding-top:14px}input,select,textarea{font-size:16px}.lh-tile{min-height:130px}}
+
+/* ---- CEFR level test ---- */
+.lv-pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.lv-pill{display:inline-grid;place-items:center;min-width:38px;height:28px;padding:0 8px;border-radius:999px;font-size:12.5px;font-weight:800;color:#fff;background:#6366f1}
+.lv-pill.lA1{background:#a5b4fc;color:#312e81}.lv-pill.lA2{background:#818cf8}.lv-pill.lB1{background:#6366f1}.lv-pill.lB2{background:#4f46e5}.lv-pill.lC1{background:#4338ca}.lv-pill.lC2{background:#312e81}
+.lv-hero{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:880px;margin:26px auto 0;padding:26px 20px;border:0;border-radius:28px;color:#fff;text-align:center;background:linear-gradient(135deg,#312e81,#4f46e5 60%,#7c3aed);box-shadow:0 12px 30px -10px rgba(79,70,229,.55);cursor:pointer;transition:transform .12s,filter .12s}
+.lv-hero:hover{filter:brightness(1.07);background:linear-gradient(135deg,#312e81,#4f46e5 60%,#7c3aed)}.lv-hero:active{transform:scale(.985)}
+.lv-hero-t{display:flex;flex-direction:column;gap:4px;align-items:center}
+.lv-hero-t small{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;opacity:.8}
+.lv-hero-t b{font-size:clamp(22px,4.4vw,34px);line-height:1.12;letter-spacing:-.02em}
+.lv-hero-t span{font-size:14.5px;opacity:.88}
+.lv-hero .lv-pill{background:rgba(255,255,255,.2);color:#fff}
+.lv-go{font-weight:700;font-size:15px;background:#fff;color:#4338ca;border-radius:999px;padding:9px 20px}
+button.big{font-size:16px;padding:12px 22px}
+.lv-intro{text-align:left}.lv-intro .lv-pills{justify-content:flex-start}
+.lv-rules{margin:10px 0 4px;padding-left:20px;font-size:14.5px;line-height:1.7;color:#44403c}
+.lv-hero2{display:flex;gap:18px;align-items:center;background:var(--acc-soft);border:1px solid #c7d2fe;border-radius:18px;padding:16px 18px;margin-bottom:16px}
+.big-lv{flex:none;min-width:96px;height:96px;border-radius:24px;display:grid;place-items:center;font-size:38px;font-weight:800;color:#fff;background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:0 10px}
+.hero-txt small{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#4f46e5}
+.hero-txt b{display:block;font-size:22px;color:#1e1b4b}
+.hero-txt p{margin:4px 0 0;font-size:14px;color:#312e81}.hero-txt p.nx{font-weight:600}
+@media (max-width:560px){.lv-hero2{flex-direction:column;text-align:center}}
+.lad{display:flex;flex-direction:column;gap:8px}
+.lad-row{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.lad-row.cur{border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+.lad-row .lv-pill{flex:none;min-width:44px}
+.lad-mid{flex:1;min-width:0}
+.lad-top{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:5px}
+.lad-desc{color:var(--mut);min-width:0}
+.lad-top b{white-space:nowrap}
+.lad-bar{position:relative;height:8px;background:var(--line);border-radius:5px;overflow:visible}
+.lad-bar i{display:block;height:100%;border-radius:5px;background:var(--mut)}
+.lad-bar::after{content:'';position:absolute;left:60%;top:-3px;bottom:-3px;width:2px;background:#1c1917;opacity:.35;border-radius:1px}
+.lad-st{flex:none;width:96px;white-space:nowrap;text-align:center;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--line);color:var(--mut)}
+.st-ok .lad-bar i{background:var(--ok-line)}.st-ok .lad-st{background:var(--ok-bg);color:var(--ok)}
+.st-mid .lad-bar i{background:#f59e0b}.st-mid .lad-st{background:var(--warn-bg);color:var(--warn)}
+.st-low .lad-bar i{background:var(--bad-line)}.st-low .lad-st{background:var(--bad-bg);color:var(--bad)}
+.st-na{opacity:.6}
+table.mx th.c,table.mx td.c{text-align:center}
+table.mx td.cell{font-weight:600;font-variant-numeric:tabular-nums}
+td.cell.st-ok{background:var(--ok-bg);color:var(--ok)}td.cell.st-mid{background:var(--warn-bg);color:var(--warn)}td.cell.st-low{background:var(--bad-bg);color:var(--bad)}td.cell.st-na{color:#a8a29e;opacity:1}
+@media (max-width:560px){.lad-st{min-width:0}.lad-desc{display:none}}
 </style>
 </head>
 <body>
@@ -267,6 +311,7 @@ function normalizeData(raw) {
     if (!out.categoryNames[cat]) out.categoryNames[cat] = cn[cat] ? String(cn[cat]) : (cat === 'general' ? 'Général' : cat.charAt(0).toUpperCase() + cat.slice(1));
     const nq = {
       category: cat,
+      level: LEVEL_RANK[String(q.level || '').toUpperCase()] ? String(q.level).toUpperCase() : '',
       definition: String(q.definition || ''),
       instruction: String(q.instruction || ''),
       delaySec: q.delaySec !== undefined && q.delaySec !== '' && q.delaySec !== null ? Math.max(0, Math.min(60, parseInt(q.delaySec, 10) || 0)) : null,
@@ -513,7 +558,7 @@ const TTS = {
 TTS.load();
 
 function ytAudioPanel(a, idx, onEnded) {
-  const exam = run.mode === 'exam';
+  const exam = isExam();
   const limit = exam && a.plays > 0 ? a.plays : 0;
   run.plays = run.plays || {};
   const used = () => run.plays[idx] || 0;
@@ -570,7 +615,7 @@ function ytAudioPanel(a, idx, onEnded) {
 
 function audioPanel(a, idx, q, onEnded) {
   if (a.type === 'youtube' || a.videoId) return ytAudioPanel(a, idx, onEnded);
-  const exam = run.mode === 'exam'; const limit = exam && a.plays > 0 ? a.plays : 0; run.plays = run.plays || {};
+  const exam = isExam(); const limit = exam && a.plays > 0 ? a.plays : 0; run.plays = run.plays || {};
   const used = () => run.plays[idx] || 0;
   const btn = h('button', { class: 'primary' }), info = h('span', { class: 'sub' }), speed = h('select', { style: 'width:auto;padding:4px 8px' }, [['0.8', 'Lent'], ['1', 'Normal'], ['1.2', 'Rapide']].map(([v, t]) => h('option', { value: v, selected: v === '1' }, t)));
   const paint = st => { const left = limit ? limit - used() : null; btn.textContent = st === 'playing' ? '■ Arrêter' : (used() ? '▶ Réécouter' : '▶ Écouter'); btn.disabled = st !== 'playing' && left !== null && left <= 0; info.textContent = limit ? 'Écoutes restantes : ' + Math.max(0, limit - used()) : ''; };
@@ -632,7 +677,7 @@ function autoFlow(q, panel, ttsBox) {
 
   const st = cleanSettings(run.sim.data.settings);
   const a = panel ? run.sim.data.audios[q.audioIndex] : null;
-  const shouldAutoAudio = !!(panel && a && (a.autoStart || run.mode === 'exam'));
+  const shouldAutoAudio = !!(panel && a && (a.autoStart || isExam()));
   const instructionText = String((q.instruction || '').trim() || (st.intro || '').trim());
   const wantIntro = !!instructionText && (st.introMode !== 'audio' || panel);
 
@@ -671,8 +716,229 @@ function autoFlow(q, panel, ttsBox) {
   }
 }
 
+// ====================== CEFR level test (fixed, progressive A1 -> C2) ======================
+const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const LEVEL_RANK = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 };
+const LEVEL_PER_TEST = 5;   // questions per CEFR level: fixed, not editable
+const LEVEL_PASS = 0.6;     // share of correct answers that validates a level
+const LEVEL_CLOSE = 0.4;    // between this and PASS = "en cours"
+const LEVEL_DESC = {
+  A1: 'Niveau introductif ou de découverte : compréhension de phrases simples et d’informations concrètes familières.',
+  A2: 'Niveau intermédiaire (« de survie ») : repérage d’informations explicites sur des sujets courants (travail, achats, voyages).',
+  B1: 'Niveau seuil : compréhension des points essentiels d’un discours clair sur des sujets familiers et gestion de situations courantes.',
+  B2: 'Niveau avancé / indépendant : compréhension de textes ou propos complexes, arguments nuancés et intentions implicites.',
+  C1: 'Niveau autonome : maîtrise fine des nuances, de l’implicite, des points de vue élaborés et des structures complexes.',
+  C2: 'Niveau maîtrise : compréhension quasi native de tout type de message oral ou écrit, y compris subtil ou idiomatique.'
+};
+const LEVEL_SHORT = {
+  A1: 'Expressions familières et phrases très simples',
+  A2: 'Situations courantes, sujets familiers',
+  B1: 'L’essentiel d’un propos clair sur des sujets connus',
+  B2: 'Textes complexes, arguments, intentions implicites',
+  C1: 'Nuances, implicite, structures élaborées',
+  C2: 'Quasiment tout, y compris le subtil et l’idiomatique'
+};
+const STATUS_LABEL = { ok: 'Acquis', mid: 'En cours', low: 'À consolider', na: 'Non évalué' };
+
+function parseSimLevelScore(levelStr) {
+  const matches = String(levelStr || '').toUpperCase().match(/\b(A1|A2|B1|B2|C1|C2)\b/g);
+  if (!matches || !matches.length) return 3.5;
+  return matches.reduce((acc, lv) => acc + (LEVEL_RANK[lv] || 3), 0) / matches.length;
+}
+// rough estimate used for ordinary simulations that have no per-level data
+function estimateTcfLevel(pct, items) {
+  let baseRank = pct >= 92 ? 6 : pct >= 82 ? 5 : pct >= 68 ? 4 : pct >= 52 ? 3 : pct >= 35 ? 2 : 1;
+  if (Array.isArray(items) && items.length) {
+    const pool = items.reduce((acc, it) => acc + parseSimLevelScore(it.sourceLevel), 0) / items.length;
+    if (pct >= 75 && pool >= 4.2) baseRank = Math.min(6, baseRank + 1);
+    else if (pct < 45 && pool <= 2.3) baseRank = Math.max(1, baseRank - 1);
+  }
+  const code = CEFR[baseRank - 1] || 'B1';
+  return { code, summary: LEVEL_DESC[code] };
+}
+
+// level of one question: its own level, else the level of its simulation
+function qLevel(q, simLevel) {
+  const own = String((q && q.level) || '').toUpperCase();
+  if (LEVEL_RANK[own]) return own;
+  const m = String(simLevel || '').toUpperCase().match(/\b(A1|A2|B1|B2|C1|C2)\b/g);
+  if (!m) return null;
+  const avg = m.reduce((a, c) => a + LEVEL_RANK[c], 0) / m.length;
+  return CEFR[Math.min(5, Math.max(0, Math.round(avg) - 1))];
+}
+const emptyLevels = () => { const o = {}; CEFR.forEach(l => { o[l] = { s: 0, t: 0 }; }); return o; };
+// highest level reached: walk A1 -> C2, a tested level needs >= 60 %; the first failed level stops the climb
+function levelFrom(by) {
+  let got = null;
+  for (const l of CEFR) { const v = by[l]; if (!v || !v.t) continue; if (v.s / v.t >= LEVEL_PASS) got = l; else break; }
+  return got;
+}
+function levelStatus(v) { if (!v || !v.t) return 'na'; const r = v.s / v.t; return r >= LEVEL_PASS ? 'ok' : r >= LEVEL_CLOSE ? 'mid' : 'low'; }
+function analyseLevels(items) {
+  const by = emptyLevels(), skills = {};
+  items.forEach(it => {
+    if (!it.lvl) return;
+    by[it.lvl].t++; if (it.ok) by[it.lvl].s++;
+    const sk = skills[it.skill] || (skills[it.skill] = emptyLevels());
+    sk[it.lvl].t++; if (it.ok) sk[it.lvl].s++;
+  });
+  return { by, skills, level: levelFrom(by), tested: CEFR.filter(l => by[l].t) };
+}
+const lvPill = l => h('span', { class: 'lv-pill l' + l }, l);
+const skillLabel = (k, cats) => SKILLS[k] || (cats && cats[k]) || k;
+
+// ladder: one row per level, A1 -> C2
+function levelLadder(A) {
+  return h('div', { class: 'lad' }, CEFR.map(l => {
+    const v = A.by[l], st = levelStatus(v), pct = v.t ? Math.round(v.s / v.t * 100) : 0;
+    return h('div', { class: 'lad-row st-' + st + (A.level === l ? ' cur' : '') },
+      lvPill(l),
+      h('div', { class: 'lad-mid' },
+        h('div', { class: 'lad-top' }, h('span', { class: 'lad-desc' }, LEVEL_SHORT[l]), h('b', {}, v.t ? v.s + '/' + v.t + ' · ' + pct + ' %' : '—')),
+        h('div', { class: 'lad-bar' }, h('i', { style: 'width:' + pct + '%' }))),
+      h('span', { class: 'lad-st' }, STATUS_LABEL[st]));
+  }));
+}
+// matrix: skill x level
+function skillMatrix(A, cats) {
+  const keys = Object.keys(A.skills);
+  if (!keys.length) return null;
+  return h('div', { class: 'tw' }, h('table', { class: 'mx' },
+    h('thead', {}, h('tr', {}, h('th', {}, 'Compétence'), CEFR.map(l => h('th', { class: 'c' }, l)), h('th', { class: 'c' }, 'Niveau'))),
+    h('tbody', {}, keys.map(k => {
+      const sk = A.skills[k], got = levelFrom(sk), any = CEFR.some(l => sk[l].t);
+      return h('tr', {}, h('td', {}, h('b', {}, skillLabel(k, cats))),
+        CEFR.map(l => { const v = sk[l]; return h('td', { class: 'c cell st-' + levelStatus(v) }, v.t ? v.s + '/' + v.t : '·'); }),
+        h('td', { class: 'c' }, h('b', {}, got || (any ? '< A1' : '—'))));
+    }))));
+}
+
+function shuffleArr(arr) {
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [copy[i], copy[j]] = [copy[j], copy[i]]; }
+  return copy;
+}
+
+// draws LEVEL_PER_TEST questions per level, mixing skills, ordered A1 -> C2
+async function buildLevelTest() {
+  const sims = await dbListSims(false);
+  if (!sims.length) throw new Error('Aucune simulation publiée disponible.');
+  const rows = await Promise.all(sims.map(s => dbGetSim(s.id).catch(() => null)));
+  const buckets = {}; CEFR.forEach(l => { buckets[l] = {}; });
+  let unleveled = 0;
+  rows.forEach((row, idx) => {
+    if (!row || !row.data || !Array.isArray(row.data.questions)) return;
+    const norm = normalizeData(row.data).data;
+    norm.questions.forEach(q => {
+      const lvl = qLevel(q, row.level);
+      if (!lvl) { unleveled++; return; }
+      const c = deep(q);
+      c.level = lvl;
+      c.category = row.skill || q.category || 'general';
+      c.sourceSimTitle = row.title || ('Test ' + (idx + 1));
+      c.sourceLevel = row.level || '';
+      if (q.textIndex !== undefined && norm.texts[q.textIndex]) c._rawText = deep(norm.texts[q.textIndex]);
+      if (q.audioIndex !== undefined && norm.audios[q.audioIndex]) c._rawAudio = deep(norm.audios[q.audioIndex]);
+      (buckets[lvl][c.category] || (buckets[lvl][c.category] = [])).push(c);
+    });
+  });
+  const picked = [];
+  CEFR.forEach(l => {
+    const lists = shuffleArr(Object.keys(buckets[l])).map(k => shuffleArr(buckets[l][k]));
+    let n = 0, added = true;
+    while (n < LEVEL_PER_TEST && added) {
+      added = false;
+      for (const lst of lists) { if (n >= LEVEL_PER_TEST) break; const it = lst.pop(); if (it) { picked.push(it); n++; added = true; } }
+    }
+  });
+  if (picked.length < 6) throw new Error(unleveled
+    ? 'Pas assez de questions avec un niveau (A1–C2). L’enseignant doit indiquer le niveau des simulations ou des questions.'
+    : 'Pas assez de questions disponibles pour constituer le test.');
+
+  const out = { texts: [], audios: [], categoryNames: {}, questions: [],
+    settings: cleanSettings({ intro: 'Écoutez attentivement, puis choisissez la meilleure réponse.', introLang: 'fr-FR', introRate: 1, introMode: 'audio', qDelaySec: 1 }) };
+  picked.forEach(q => {
+    out.categoryNames[q.category] = SKILLS[q.category] || q.category;
+    const c = deep(q);
+    delete c._rawText; delete c._rawAudio; delete c.textIndex; delete c.audioIndex;
+    if (q._rawText) { c.textIndex = out.texts.length; out.texts.push(q._rawText); }
+    if (q._rawAudio) { c.audioIndex = out.audios.length; out.audios.push(q._rawAudio); }
+    out.questions.push(c);
+  });
+  return { id: null, title: 'Simulation complète TCF', skill: 'other', level: 'A1–C2', description: '', minutes: 0, published: true, isFullTcf: true, isLevelTest: true, data: out };
+}
+
+// fixed intro: nothing to configure
+function showLevelTestIntro() {
+  stopTimer(); run = null; setBar('Simulation complète');
+  const name = h('input', { placeholder: 'Ton prénom (facultatif)', value: ls('tcf_name') || '', maxlength: 60 });
+  const go = h('button', { class: 'primary big', onclick: async () => {
+    go.disabled = true; go.textContent = 'Préparation du test…';
+    try {
+      ls('tcf_name', name.value.trim());
+      const sim = await buildLevelTest();
+      startRun(sim, sim.data.questions.map((_, i) => i), 'level', name.value.trim(), false, false);
+    } catch (e) { console.error(e); toast(e.message || 'Impossible de préparer le test.', true); go.disabled = false; go.textContent = 'Commencer le test'; }
+  } }, 'Commencer le test');
+  setView(h('div', { class: 'player card lv-intro' },
+    h('div', { class: 'lv-pills' }, CEFR.map(lvPill)),
+    h('h2', { style: 'margin:12px 0 4px' }, 'Simulation complète TCF'),
+    h('p', { class: 'sub' }, 'Un test progressif de A1 à C2 pour situer ton niveau de français.'),
+    h('ul', { class: 'lv-rules' },
+      h('li', {}, 'Les questions deviennent de plus en plus difficiles, de A1 à C2.'),
+      h('li', {}, 'Une seule réponse par question, sans retour en arrière.'),
+      h('li', {}, 'Pas de correction pendant le test, pas de chronomètre.'),
+      h('li', {}, 'Les consignes et les documents sonores démarrent automatiquement ; le nombre d’écoutes peut être limité.'),
+      h('li', {}, 'À la fin : ton niveau, le détail de A1 à C2 et le détail par compétence.')),
+    h('label', { class: 'f' }, 'Ton nom'), name,
+    h('div', { class: 'row', style: 'margin-top:16px' }, go, h('button', { onclick: showHome }, 'Retour'))));
+}
+
+// final report for the level test
+function levelReport(r, A, s, n, secs) {
+  const cats = r.sim.data.categoryNames || {};
+  const got = A.level;
+  const idx = got ? CEFR.indexOf(got) : -1;
+  const next = CEFR.slice(idx + 1).find(l => A.by[l].t);
+  const nv = next ? A.by[next] : null;
+  const missed = r.idxs.map((_, k) => k).filter(k => r.answers[k] !== qOf(k).correctIndex).sort((a, b) => CEFR.indexOf(qOf(a).level) - CEFR.indexOf(qOf(b).level));
+  const noteNext = next ? (nv.t ? 'Prochain objectif : ' + next + ' (' + nv.s + '/' + nv.t + ' réussies, il en faut ' + Math.ceil(nv.t * LEVEL_PASS) + ').' : '') : (got === 'C2' ? 'Tu as validé tous les niveaux testés.' : '');
+  return h('div', { class: 'player card' },
+    h('div', { class: 'lv-hero2' },
+      h('div', { class: 'big-lv' }, got || '< A1'),
+      h('div', { class: 'hero-txt' },
+        h('small', {}, 'Niveau CECR estimé'),
+        h('b', {}, got ? 'Niveau ' + got : 'A1 en cours d’acquisition'),
+        h('p', {}, got ? LEVEL_DESC[got] : 'Tu n’as pas encore validé le niveau A1 : continue de pratiquer les bases.'),
+        noteNext ? h('p', { class: 'nx' }, noteNext) : null)),
+    h('div', { class: 'stats' },
+      h('div', { class: 'stat' }, h('span', {}, 'Score final'), h('b', {}, s + ' / ' + n)),
+      h('div', { class: 'stat' }, h('span', {}, 'Réussite'), h('b', {}, Math.round(s / n * 100) + ' %')),
+      h('div', { class: 'stat' }, h('span', {}, 'Temps'), h('b', {}, fmtTime(secs)))),
+    h('h3', { style: 'margin:8px 0 8px' }, 'Détail par niveau, de A1 à C2'),
+    h('p', { class: 'sub', style: 'margin:0 0 10px' }, 'Un niveau est validé à partir de ' + Math.round(LEVEL_PASS * 100) + ' % de bonnes réponses ; la montée s’arrête au premier niveau non validé.'),
+    levelLadder(A),
+    h('h3', { style: 'margin:20px 0 8px' }, 'Détail par compétence'),
+    skillMatrix(A, cats),
+    h('p', { class: 'sub', style: 'margin-top:14px' }, 'Résultat indicatif : le nombre de questions par niveau est limité. Il ne remplace pas l’épreuve officielle du TCF.'),
+    h('h3', { style: 'margin:18px 0 6px' }, missed.length ? 'À revoir (' + missed.length + ')' : 'Score parfait, rien à revoir.'),
+    missed.map(k => {
+      const q = qOf(k);
+      return h('div', { class: 'rev' },
+        h('div', { class: 'row' }, lvPill(q.level), h('small', {}, skillLabel(q.category, cats) + (q.sourceSimTitle ? ' · ' + q.sourceSimTitle : ''))),
+        h('div', { style: 'margin-top:4px' }, h('b', {}, q.prompt)),
+        h('div', {}, r.answers[k] === null ? 'Pas de réponse. ' : 'Ta réponse : ' + q.options[r.answers[k]] + '. ', h('b', { style: 'color:var(--ok)' }, 'Bonne réponse : ' + q.options[q.correctIndex] + '.')),
+        q.explanation ? h('small', {}, q.explanation) : null);
+    }),
+    h('div', { class: 'row', style: 'margin-top:18px' },
+      h('button', { class: 'primary', onclick: showLevelTestIntro }, 'Refaire le test'),
+      missed.length ? h('button', { onclick: () => startRun(r.sim, missed.map(k => r.idxs[k]), 'practice', r.student, false, true) }, 'Refaire seulement les erreurs') : null,
+      h('button', { onclick: () => { run = null; showHome(); } }, 'Accueil')));
+}
+
 // ====================== navigation bar ======================
 let run = null, timerId = null;
+const isExam = () => !!run && (run.mode === 'exam' || run.mode === 'level');
 const clockStr = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
 setInterval(() => { const c = $('#sb-clock'); if (c) c.textContent = clockStr(); }, 15000);
 function setBar(title) {
@@ -725,19 +991,29 @@ async function showHome() {
   await loadSims();
   renderHome();
 }
+function levelHero() {
+  const last = ls('tcf_last_level');
+  return h('button', { class: 'lv-hero', onclick: showLevelTestIntro },
+    h('span', { class: 'lv-hero-t' }, h('small', {}, 'Simulation complète'), h('b', {}, 'Découvre ton niveau de A1 à C2'), h('span', {}, 'Test progressif avec résultat détaillé par niveau et par compétence.')),
+    h('span', { class: 'lv-pills' }, CEFR.map(lvPill)),
+    h('span', { class: 'lv-go' }, last && last.level ? 'Dernier niveau : ' + last.level + ' · Refaire →' : 'Commencer →'));
+}
 function renderHome() {
   if (state.admin) return;
   const counts = {}; state.sims.forEach(s => { counts[s.skill] = (counts[s.skill] || 0) + 1; });
   const keys = Object.keys(SKILLS).filter(k => counts[k]).concat(Object.keys(counts).filter(k => !SKILLS[k]));
-  const tile = (k, ico, label, bg, n) => h('button', { class: 'lh-tile', style: 'background:' + bg, onclick: () => openSection(k) }, h('span', { class: 'ico' }, ico), h('span', {}, label), h('span', { class: 'sub' }, n + ' simulation' + (n > 1 ? 's' : '')));
+  const tile = (k, ico, label, bg, n, onClick) => h('button', { class: 'lh-tile', style: 'background:' + bg, onclick: onClick || (() => openSection(k)) }, h('span', { class: 'ico' }, ico), h('span', {}, label), h('span', { class: 'sub' }, n));
   const nm = ls('tcf_name');
-  const tiles = keys.map(k => { const ui = SKILL_UI[k] || SKILL_UI.other; return tile(k, ui[0], SKILLS[k] || k, ui[1], counts[k]); });
-  if (state.sims.length) tiles.push(tile('all', '🗂️', 'Tout voir', '#4f46e5', state.sims.length));
+  const tiles = keys.map(k => { const ui = SKILL_UI[k] || SKILL_UI.other; const n = counts[k]; return tile(k, ui[0], SKILLS[k] || k, ui[1], n + ' simulation' + (n > 1 ? 's' : '')); });
+  if (state.sims.length) {
+    tiles.push(tile('all', '🗂️', 'Tout voir', '#4f46e5', state.sims.length + ' simulation' + (state.sims.length > 1 ? 's' : '')));
+  }
   setView(
     h('div', { class: 'lp' },
       h('p', { class: 'lp-greet' }, greeting() + (nm ? ', ' + nm : '')),
       h('h2', { class: 'lp-title' }, 'Prêt pour le TCF ?'),
-      h('p', { class: 'lp-sub' }, 'Choisis une compétence pour t\u2019entraîner avec des simulations corrigées.')),
+      h('p', { class: 'lp-sub' }, 'Lance la simulation complète pour connaître ton niveau de A1 à C2, ou entraîne-toi par compétence.')),
+    state.sims.length ? levelHero() : null,
     state.sims.length ? h('div', { class: 'lh-grid' }, tiles) : h('div', { class: 'empty' }, 'Aucune simulation disponible pour le moment.'),
     wordOfDay());
 }
@@ -754,6 +1030,7 @@ function renderLibrary() {
   const chips = h('div', { class: 'chips' },
     h('button', { class: 'chip' + (state.filter === 'all' ? ' on' : ''), onclick: () => openSection('all') }, 'Tout'),
     skills.map(k => h('button', { class: 'chip' + (state.filter === k ? ' on' : ''), onclick: () => openSection(k) }, SKILLS[k] || k)),
+    state.sims.length ? h('button', { class: 'chip', onclick: showLevelTestIntro }, '🎯 Simulation complète') : null,
     h('span', { class: 'sp' }),
     h('input', { type: 'search', placeholder: 'Rechercher…', value: state.search, style: 'max-width:220px', oninput: e => { state.search = e.target.value; renderGrid(); } }));
   const grid = h('div', { class: 'grid', id: 'lib-grid' });
@@ -805,13 +1082,13 @@ function tick() { if (!run) return stopTimer(); run.left--; const t = $('#timer'
 const qOf = k => run.sim.data.questions[run.idxs[k]];
 function renderQuestion() {
   clearDelayTimer(); TTS.stop(); stopYtClip();
-  const d = run.sim.data, k = run.i, q = qOf(k), n = run.idxs.length, exam = run.mode === 'exam';
+  const d = run.sim.data, k = run.i, q = qOf(k), n = run.idxs.length, exam = isExam(), lvl = run.mode === 'level';
   const cats = d.categoryNames || {};
   const done = run.locked[k];
   const parts = [];
   parts.push(h('div', { class: 'row', style: 'margin-bottom:8px' }, h('span', { class: 'sub' }, cats[q.category] || q.category), h('span', { class: 'sp' }), run.left || exam && run.sim.minutes ? h('span', { class: 'timer', id: 'timer' }, fmtTime(Math.max(0, run.left))) : null, h('span', { class: 'sub' }, 'Question ' + (k + 1) + ' / ' + n)));
   parts.push(h('div', { class: 'bar', style: 'margin-bottom:14px' }, h('i', { style: 'width:' + Math.round((k + 1) / n * 100) + '%' })));
-  if (exam && n > 1) parts.push(h('div', { class: 'nav' }, run.idxs.map((_, j) => h('button', { class: (j === k ? 'cur' : run.answers[j] !== null ? 'done' : ''), onclick: () => { run.i = j; renderQuestion(); } }, j + 1))));
+  if (exam && !lvl && n > 1) parts.push(h('div', { class: 'nav' }, run.idxs.map((_, j) => h('button', { class: (j === k ? 'cur' : run.answers[j] !== null ? 'done' : ''), onclick: () => { run.i = j; renderQuestion(); } }, j + 1))));
   if (q.definition) parts.push(h('div', { class: 'q-def' }, h('b', {}, 'Consigne de la question'), q.definition));
   if (q.textIndex !== undefined && d.texts[q.textIndex]) { const t = d.texts[q.textIndex]; parts.push(h('div', { class: 'reading' }, t.title ? h('b', { class: 't' }, t.title) : null, t.content)); }
   let panel = null;
@@ -835,8 +1112,8 @@ function renderQuestion() {
   const last = k === n - 1;
   parts.push(h('div', { class: 'row', style: 'margin-top:18px' },
     h('span', { class: 'sub' }, exam ? '' : 'Score : ' + score() + '/' + n), h('span', { class: 'sp' }),
-    exam && k > 0 ? h('button', { onclick: () => { run.i--; renderQuestion(); } }, 'Précédent') : null,
-    (exam || done) ? h('button', { class: 'primary', onclick: () => { if (last) { if (exam && run.answers.includes(null) && !confirm('Certaines questions n’ont pas de réponse. Terminer quand même ?')) return; finishRun(); } else { run.i++; renderQuestion(); } } }, last ? 'Terminer' : 'Suivant') : null,
+    exam && !lvl && k > 0 ? h('button', { onclick: () => { run.i--; renderQuestion(); } }, 'Précédent') : null,
+    (exam || done) ? h('button', { class: 'primary', id: 'next-btn', disabled: lvl && run.answers[k] === null, onclick: () => { run.locked[k] = true; if (last) { if (exam && run.answers.includes(null) && !confirm('Certaines questions n’ont pas de réponse. Terminer quand même ?')) return; finishRun(); } else { run.i++; renderQuestion(); } } }, last ? (lvl ? 'Voir mon résultat' : 'Terminer') : (lvl ? 'Valider' : 'Suivant')) : null,
     h('button', { class: 'small', onclick: () => { if (confirm('Quitter cette simulation ? Ta progression sera perdue.')) { stopTimer(); run = null; state.admin ? showAdmin() : showSection(); } } }, 'Quitter')));
   setView(h('div', { class: 'player card' }, parts));
   autoFlow(q, panel, ttsBox);
@@ -844,8 +1121,9 @@ function renderQuestion() {
 function score() { let s = 0; run.idxs.forEach((_, k) => { if (run.answers[k] === qOf(k).correctIndex) s++; }); return s; }
 function pick(i) {
   const k = run.i;
-  if (run.mode === 'exam') {
+  if (isExam()) {
     run.answers[k] = i;
+    const nb = $('#next-btn'); if (nb) nb.disabled = false;
     document.querySelectorAll('#view .opts .opt').forEach((b, j) => b.classList.toggle('sel', j === i));
     document.querySelectorAll('#view .nav button').forEach((b, j) => { if (j !== k && run.answers[j] !== null) b.classList.add('done'); });
   } else if (!run.locked[k]) { run.answers[k] = i; run.locked[k] = true; renderQuestion(); }
@@ -855,23 +1133,65 @@ async function finishRun() {
   const r = run; r.finished = true;
   const n = r.idxs.length, s = score(), pct = Math.round(s / n * 100), secs = Math.round((Date.now() - r.t0) / 1000), d = r.sim.data, cats = d.categoryNames || {};
   const by = {}; r.idxs.forEach((_, k) => { const q = qOf(k); const c = by[q.category] || (by[q.category] = { score: 0, total: 0 }); c.total++; if (r.answers[k] === q.correctIndex) c.score++; });
+  const A = analyseLevels(r.idxs.map((_, k) => { const q = qOf(k); return { lvl: qLevel(q, r.sim.level), skill: q.category, ok: r.answers[k] === q.correctIndex }; }));
+  const lvlMode = r.mode === 'level';
+
+  if (lvlMode) {
+    const code = A.level || '<A1';
+    ls('tcf_last_level', { level: code, date: new Date().toISOString() });
+    const prev = ls('tcf_best_full_sim'); if (!prev || pct > prev.pct) ls('tcf_best_full_sim', { pct, score: s, total: n, level: code, date: new Date().toISOString() });
+    const lv = {}; CEFR.forEach(l => { lv[l] = [A.by[l].s, A.by[l].t]; });
+    const sk = {}; Object.keys(A.skills).forEach(k => { sk[k] = { label: skillLabel(k, cats), levels: {} }; CEFR.forEach(l => { sk[k].levels[l] = [A.skills[k][l].s, A.skills[k][l].t]; }); });
+    if (sb) sb.from('tcf_results').insert([{ sim_id: null, sim_title: r.sim.title, student_name: r.student || '', score: s, total: n, pct, mode: 'level', seconds: secs, by_category: { v: 2, level: code, levels: lv, skills: sk } }]).then(({ error }) => { if (error) console.warn('result not saved', error); });
+    setView(levelReport(r, A, s, n, secs));
+    return;
+  }
+
+  const levelInfo = estimateTcfLevel(pct, r.idxs.map((_, k) => qOf(k)));
   if (!r.preview && !r.noSave) {
-    const b = bestOf(r.sim.id); if (!b || pct > b.pct) ls('tcf_best_' + r.sim.id, { pct, score: s, total: n, date: new Date().toISOString() });
+    const b = bestOf(r.sim.id); if (!b || pct > b.pct) ls('tcf_best_' + r.sim.id, { pct, score: s, total: n, level: levelInfo.code, date: new Date().toISOString() });
     if (sb) sb.from('tcf_results').insert([{ sim_id: r.sim.id, sim_title: r.sim.title, student_name: r.student || '', score: s, total: n, pct, mode: r.mode, seconds: secs, by_category: by }]).then(({ error }) => { if (error) console.warn('result not saved', error); });
   }
+
   const missed = r.idxs.map((_, k) => k).filter(k => r.answers[k] !== qOf(k).correctIndex);
   const col = ratio => ratio >= .8 ? 'var(--ok)' : ratio >= .5 ? 'var(--warn)' : 'var(--bad)';
+  const multiLevel = A.tested.length >= 2;
   setView(h('div', { class: 'player card' },
     h('h2', { style: 'margin:0 0 12px' }, r.sim.title),
-    h('div', { class: 'stats' }, h('div', { class: 'stat' }, h('span', {}, 'Score final'), h('b', {}, s + ' / ' + n)), h('div', { class: 'stat' }, h('span', {}, 'Réussite'), h('b', {}, pct + ' %'))),
-    r.mode === 'exam' ? h('p', { class: 'sub' }, 'Temps : ' + fmtTime(secs)) : null,
-    Object.keys(by).length > 1 ? h('div', {}, Object.entries(by).map(([c, v]) => { const ratio = v.score / v.total; return h('div', { class: 'cat' }, h('div', { class: 'l' }, h('span', {}, cats[c] || c), h('b', { style: 'color:' + col(ratio) }, v.score + '/' + v.total)), h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(ratio * 100)}%;background:${col(ratio)}` }))); })) : null,
+    h('div', { class: 'stats' },
+      h('div', { class: 'stat' }, h('span', {}, 'Score final'), h('b', {}, s + ' / ' + n)),
+      h('div', { class: 'stat' }, h('span', {}, 'Réussite'), h('b', {}, pct + ' %')),
+      h('div', { class: 'stat' }, h('span', {}, 'Niveau estimé'), h('b', { style: 'color:var(--acc)' }, multiLevel ? (A.level || '< A1') : levelInfo.code))
+    ),
+    h('div', { class: 'level-box' },
+      h('div', {}, h('b', {}, 'Niveau CECR estimé : ' + (multiLevel ? (A.level || '< A1') : levelInfo.code)), ' — ', multiLevel && A.level ? LEVEL_DESC[A.level] : levelInfo.summary),
+      h('div', { class: 'sub', style: 'margin-top:4px' }, 'Temps passé : ' + fmtTime(secs) + (r.student ? ' · Candidat : ' + r.student : ''))
+    ),
+    multiLevel ? h('div', {}, h('h3', { style: 'margin:12px 0 8px' }, 'Détail par niveau, de A1 à C2'), levelLadder(A)) : null,
+    Object.keys(by).length > 1 ? h('div', {},
+      h('h3', { style: 'margin:12px 0 8px' }, 'Détail par compétence / catégorie'),
+      Object.entries(by).map(([c, v]) => {
+        const ratio = v.score / v.total, subPct = Math.round(ratio * 100);
+        return h('div', { class: 'cat' },
+          h('div', { class: 'l' }, h('span', {}, cats[c] || c), h('b', { style: 'color:' + col(ratio) }, v.score + '/' + v.total + ' (' + subPct + ' %)')),
+          h('div', { class: 'bar' }, h('i', { style: `width:${subPct}%;background:${col(ratio)}` })));
+      })
+    ) : null,
     h('h3', { style: 'margin:18px 0 6px' }, missed.length ? 'À revoir (' + missed.length + ')' : 'Score parfait, rien à revoir.'),
-    missed.map(k => { const q = qOf(k); return h('div', { class: 'rev' }, h('small', {}, cats[q.category] || q.category), h('div', {}, h('b', {}, q.prompt)), h('div', {}, r.answers[k] === null ? 'Pas de réponse. ' : 'Ta réponse : ' + q.options[r.answers[k]] + '. ', h('b', { style: 'color:var(--ok)' }, 'Bonne réponse : ' + q.options[q.correctIndex] + '.')), q.explanation ? h('small', {}, q.explanation) : null); }),
+    missed.map(k => {
+      const q = qOf(k);
+      return h('div', { class: 'rev' },
+        h('small', {}, (cats[q.category] || q.category)),
+        h('div', {}, h('b', {}, q.prompt)),
+        h('div', {}, r.answers[k] === null ? 'Pas de réponse. ' : 'Ta réponse : ' + q.options[r.answers[k]] + '. ', h('b', { style: 'color:var(--ok)' }, 'Bonne réponse : ' + q.options[q.correctIndex] + '.')),
+        q.explanation ? h('small', {}, q.explanation) : null);
+    }),
     h('div', { class: 'row', style: 'margin-top:18px' },
       h('button', { class: 'primary', onclick: () => startRun(r.sim, r.sim.data.questions.map((_, i) => i), r.mode, r.student, r.preview) }, 'Recommencer'),
       missed.length ? h('button', { onclick: () => startRun(r.sim, missed.map(k => r.idxs[k]), 'practice', r.student, r.preview, true) }, 'Refaire seulement les erreurs') : null,
-      h('button', { onclick: () => { run = null; r.preview || state.admin ? showAdmin() : showSection(); } }, r.preview ? 'Retour à l’admin' : 'Bibliothèque'))));
+      h('button', { onclick: () => { run = null; r.preview || state.admin ? showAdmin() : showSection(); } }, r.preview ? 'Retour à l’admin' : 'Bibliothèque')
+    )
+  ));
 }
 
 // ====================== teacher access + admin ======================
@@ -979,7 +1299,7 @@ async function saveQueue() {
 // ---- editor ----
 function blank() { return { id: null, title: '', skill: 'grammar', level: '', description: '', minutes: 0, published: false, data: { texts: [], audios: [], categoryNames: { general: 'Général' }, questions: [], settings: cleanSettings({}) } }; }
 function makeBlankQuestion(D, afterAudioIdx) {
-  const q = { category: Object.keys(D.categoryNames)[0], definition: '', instruction: '', delaySec: null, prompt: '', isTtsQuestion: false, ttsText: '', ttsLang: 'fr-FR', ttsRate: 1, options: ['', '', '', ''], correctIndex: 0, explanation: '' };
+  const q = { category: Object.keys(D.categoryNames)[0], level: '', definition: '', instruction: '', delaySec: null, prompt: '', isTtsQuestion: false, ttsText: '', ttsLang: 'fr-FR', ttsRate: 1, options: ['', '', '', ''], correctIndex: 0, explanation: '' };
   if (typeof afterAudioIdx === 'number' && D.audios[afterAudioIdx]) {
     q.audioIndex = afterAudioIdx;
     q.isTtsQuestion = true;
@@ -1090,6 +1410,7 @@ async function openEditor(id) {
         h('button', { class: 'small', disabled: i === 0, onclick: () => { D.questions.splice(i - 1, 0, D.questions.splice(i, 1)[0]); mark(); paint(); } }, '↑'), h('button', { class: 'small', disabled: i === D.questions.length - 1, onclick: () => { D.questions.splice(i + 1, 0, D.questions.splice(i, 1)[0]); mark(); paint(); } }, '↓'),
         h('button', { class: 'small', onclick: () => { D.questions.splice(i + 1, 0, deep(q)); mark(); paint(); } }, 'Duplicate'), h('button', { class: 'small danger', onclick: () => { D.questions.splice(i, 1); mark(); paint(); } }, 'Delete')),
       h('div', { class: 'cols' },
+        h('div', {}, h('label', { class: 'f' }, 'Level of this question (blank = simulation level)'), h('select', { onchange: e => { q.level = e.target.value; mark(); } }, LEVELS.map(v => h('option', { value: v, selected: v === (q.level || '') }, v || '— simulation level')))),
         h('div', {}, h('label', { class: 'f' }, 'Question definition / brief (shown on portal)'), h('input', { value: q.definition || '', placeholder: 'Ex. Dialogue court — Comprendre le lieu', oninput: e => { q.definition = e.target.value; mark(); } })),
         h('div', {}, h('label', { class: 'f' }, 'Spoken instruction override (optional)'), h('input', { value: q.instruction || '', placeholder: 'Uses simulation default if empty', oninput: e => { q.instruction = e.target.value; mark(); } })),
         h('div', {}, h('label', { class: 'f' }, 'Wait before start (sec, blank = default)'), h('input', { type: 'number', min: 0, max: 60, value: q.delaySec === null || q.delaySec === undefined ? '' : q.delaySec, placeholder: String(D.settings.qDelaySec || 0), oninput: e => { const raw = e.target.value.trim(); q.delaySec = raw === '' ? null : Math.max(0, Math.min(60, parseInt(raw, 10) || 0)); mark(); } }))),
@@ -1126,6 +1447,18 @@ async function openEditor(id) {
 }
 
 // ---- results ----
+function showLevelDetail(r) {
+  const bc = r.by_category || {}, A = { by: emptyLevels(), skills: {}, level: bc.level && LEVEL_RANK[bc.level] ? bc.level : null };
+  CEFR.forEach(l => { const v = (bc.levels || {})[l] || [0, 0]; A.by[l] = { s: v[0], t: v[1] }; });
+  const labels = {};
+  Object.entries(bc.skills || {}).forEach(([k, o]) => { labels[k] = o.label || k; A.skills[k] = emptyLevels(); CEFR.forEach(l => { const v = (o.levels || {})[l] || [0, 0]; A.skills[k][l] = { s: v[0], t: v[1] }; }); });
+  const host = h('div', { class: 'modal' }, h('div', { class: 'card' },
+    h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, (r.student_name || 'Student') + ' — ' + (bc.level || '< A1')), h('span', { class: 'sp' }), h('button', { class: 'primary', onclick: () => host.remove() }, 'Close')),
+    h('p', { class: 'sub' }, new Date(r.created_at).toLocaleString() + ' · ' + r.score + '/' + r.total + ' (' + r.pct + ' %)'),
+    h('h3', { style: 'margin:12px 0 8px' }, 'A1 → C2'), levelLadder(A),
+    h('h3', { style: 'margin:16px 0 8px' }, 'By skill'), skillMatrix(A, labels)));
+  $('#modal-host').append(host);
+}
 async function renderResults() {
   const body = $('#admin-body'); let rows = [];
   try { const { data, error } = await sb.from('tcf_results').select('*').order('created_at', { ascending: false }).limit(1000); if (error) throw error; rows = data || []; showBanner(''); }
@@ -1139,7 +1472,7 @@ async function renderResults() {
       h('select', { style: 'max-width:280px', onchange: e => { f = e.target.value; draw(); } }, h('option', { value: '' }, 'All simulations'), titles.map(t => h('option', { value: t, selected: t === f }, t))),
       h('span', { class: 'badge' }, list.length + ' attempts'), list.length ? h('span', { class: 'badge g' }, 'Average ' + avg + ' %') : null, h('span', { class: 'sp' }),
       h('button', { onclick: () => download('tcf-results.csv', '\ufeff' + ['Date,Student,Simulation,Score,Total,Percent,Mode,Seconds', ...list.map(r => [new Date(r.created_at).toLocaleString(), r.student_name, r.sim_title, r.score, r.total, r.pct, r.mode, r.seconds].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','))].join('\n'), 'text/csv'), disabled: !list.length }, 'Export CSV'));
-    const tbl = list.length ? h('div', { class: 'card tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['Date', 'Student', 'Simulation', 'Score', '%', 'Mode', 'Time', ''].map(x => h('th', {}, x)))), h('tbody', {}, list.map(r => h('tr', {}, h('td', {}, new Date(r.created_at).toLocaleString()), h('td', {}, r.student_name || '—'), h('td', {}, r.sim_title), h('td', {}, r.score + '/' + r.total), h('td', {}, h('b', {}, r.pct + ' %')), h('td', {}, r.mode === 'exam' ? 'Exam' : 'Practice'), h('td', {}, fmtTime(r.seconds || 0)), h('td', {}, h('button', { class: 'small danger', onclick: async () => { if (!confirm('Delete this result?')) return; const { error } = await sb.from('tcf_results').delete().eq('id', r.id); if (error) return toast(error.message, true); rows = rows.filter(x => x.id !== r.id); draw(); } }, '×'))))))) : h('div', { class: 'card empty' }, 'No results yet.');
+    const tbl = list.length ? h('div', { class: 'card tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['Date', 'Student', 'Simulation', 'Score', '%', 'Level', 'Mode', 'Time', ''].map(x => h('th', {}, x)))), h('tbody', {}, list.map(r => h('tr', {}, h('td', {}, new Date(r.created_at).toLocaleString()), h('td', {}, r.student_name || '—'), h('td', {}, r.sim_title), h('td', {}, r.score + '/' + r.total), h('td', {}, h('b', {}, r.pct + ' %')), h('td', {}, r.by_category && r.by_category.level ? h('span', { class: 'badge' }, r.by_category.level) : '—'), h('td', {}, r.mode === 'exam' ? 'Exam' : r.mode === 'level' ? 'Level test' : 'Practice'), h('td', {}, fmtTime(r.seconds || 0)), h('td', {}, r.by_category && r.by_category.levels ? h('button', { class: 'small', onclick: () => showLevelDetail(r) }, 'Detail') : null, ' ', h('button', { class: 'small danger', onclick: async () => { if (!confirm('Delete this result?')) return; const { error } = await sb.from('tcf_results').delete().eq('id', r.id); if (error) return toast(error.message, true); rows = rows.filter(x => x.id !== r.id); draw(); } }, '×'))))))) : h('div', { class: 'card empty' }, 'No results yet.');
     body.replaceChildren(top, tbl);
   };
   draw();
