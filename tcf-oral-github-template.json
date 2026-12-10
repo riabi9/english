@@ -1,0 +1,70 @@
+{
+  "title": "TCF Compréhension Orale — Test 1",
+  "skill": "listening",
+  "level": "B1",
+  "description": "29 questions de compréhension orale (audios hébergés sur GitHub).",
+  "minutes": 25,
+  "published": false,
+  "data": {
+    "settings": {
+      "intro": "",
+      "introLang": "fr-FR",
+      "introRate": 1,
+      "introMode": "audio",
+      "qDelaySec": 1
+    },
+    "categoryNames": {
+      "listening": "Compréhension orale"
+    },
+    "audios": [
+      {
+        "type": "mp3",
+        "title": "Document 1",
+        "url": "audios/test1/q01.mp3",
+        "plays": 1,
+        "autoStart": true
+      },
+      {
+        "type": "mp3",
+        "title": "Document 2",
+        "url": "audios/test1/q02.mp3",
+        "plays": 1,
+        "autoStart": true
+      }
+    ],
+    "questions": [
+      {
+        "category": "listening",
+        "level": "A1",
+        "audioIndex": 0,
+        "isTtsQuestion": true,
+        "ttsText": "Où se passe la scène ?",
+        "prompt": "Où se passe la scène ?",
+        "options": [
+          "À la gare",
+          "À la boulangerie",
+          "À la banque",
+          "À la pharmacie"
+        ],
+        "correctIndex": 1,
+        "explanation": "On entend : « Une baguette bien cuite, s’il vous plaît. »"
+      },
+      {
+        "category": "listening",
+        "level": "A2",
+        "audioIndex": 1,
+        "isTtsQuestion": true,
+        "ttsText": "À quelle heure commence la réunion ?",
+        "prompt": "À quelle heure commence la réunion ?",
+        "options": [
+          "À 9 h 00",
+          "À 10 h 30",
+          "À 14 h 00",
+          "À 16 h 15"
+        ],
+        "correctIndex": 1,
+        "explanation": "Le directeur précise que la réunion est décalée à dix heures et demie."
+      }
+    ]
+  }
+}
