@@ -646,18 +646,12 @@ function ttsQuestionBox(q) {
   const spokenText = String((q.ttsText || q.prompt) || '').trim();
   const lang = q.ttsLang || 'fr-FR';
   const rate = q.ttsRate || 1;
-  const btn = h('button', { class: 'small primary', type: 'button' }, '🔊 Lire la question');
   const readNow = () => {
     if (!TTS.supported || !spokenText) return;
-    btn.textContent = '■ En cours…';
-    TTS.speakOnce(spokenText, lang, rate, null, st => { if (st !== 'playing') btn.textContent = '🔊 Lire la question'; });
+    TTS.speakOnce(spokenText, lang, rate, null, null);
   };
-  btn.addEventListener('click', () => {
-    if (TTS.current) { TTS.stop(); btn.textContent = '🔊 Lire la question'; return; }
-    readNow();
-  });
   const box = h('div', { class: 'q-spoken' },
-    h('div', { class: 'q-sp-top' }, h('b', {}, 'Question orale (TTS)'), btn),
+    h('div', { class: 'q-sp-top' }, h('b', {}, 'Question orale')),
     h('div', {}, q.prompt || spokenText)
   );
   box.readNow = readNow;
@@ -677,20 +671,32 @@ function autoFlow(q, panel, ttsBox) {
 
   const st = cleanSettings(run.sim.data.settings);
   const a = panel ? run.sim.data.audios[q.audioIndex] : null;
-  const shouldAutoAudio = !!(panel && a && (a.autoStart || isExam()));
+  const hasAudioPanel = !!(panel && a);
+  const shouldAutoAudio = !!(hasAudioPanel && (a.autoStart || isExam() || q.isTtsQuestion));
   const instructionText = String((q.instruction || '').trim() || (st.intro || '').trim());
-  const wantIntro = !!instructionText && (st.introMode !== 'audio' || panel);
+  const wantIntro = !!instructionText && (st.introMode !== 'audio' || hasAudioPanel);
 
+  let ttsSpokenForQuestion = false;
   const readTtsQuestion = () => {
-    if (!run || run.i !== k) return;
-    if (q.isTtsQuestion && ttsBox && ttsBox.readNow) ttsBox.readNow();
+    if (!run || run.i !== k || ttsSpokenForQuestion) return;
+    if (q.isTtsQuestion && ttsBox && ttsBox.readNow) {
+      ttsSpokenForQuestion = true;
+      ttsBox.readNow();
+    }
   };
+
+  if (hasAudioPanel && q.isTtsQuestion) {
+    panel.onClipFinished = () => {
+      if (!run || run.i !== k) return;
+      readTtsQuestion();
+    };
+  }
 
   const launchAudio = () => {
     if (!run || run.i !== k) return;
     if (shouldAutoAudio && panel && panel.startAuto) {
       panel.startAuto();
-    } else if (q.isTtsQuestion) {
+    } else if (q.isTtsQuestion && !hasAudioPanel) {
       readTtsQuestion();
     }
   };
@@ -700,13 +706,6 @@ function autoFlow(q, panel, ttsBox) {
     if (wantIntro) TTS.speakOnce(instructionText, st.introLang || 'fr-FR', st.introRate || 1, launchAudio);
     else launchAudio();
   };
-
-  if (panel && q.isTtsQuestion) {
-    panel.onClipFinished = () => {
-      if (!run || run.i !== k) return;
-      readTtsQuestion();
-    };
-  }
 
   const delaySec = (q.delaySec !== null && q.delaySec !== undefined) ? Math.max(0, +q.delaySec || 0) : (st.qDelaySec || 0);
   if (delaySec > 0) {
@@ -719,7 +718,13 @@ function autoFlow(q, panel, ttsBox) {
 // ====================== CEFR level test (fixed, progressive A1 -> C2) ======================
 const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const LEVEL_RANK = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 };
-const LEVEL_PER_TEST = 5;   // questions per CEFR level: fixed, not editable
+const FULL_TCF_QUOTA = {
+  listening: { count: 29, minutes: 25, label: 'Compréhension orale' },
+  grammar: { count: 18, minutes: 15, label: 'Maîtrise des structures de la langue' },
+  reading: { count: 29, minutes: 45, label: 'Compréhension écrite' }
+};
+const FULL_TCF_ORDER = ['listening', 'grammar', 'reading'];
+const LEVEL_PER_TEST = 5;   // fallback questions per CEFR level
 const LEVEL_PASS = 0.6;     // share of correct answers that validates a level
 const LEVEL_CLOSE = 0.4;    // between this and PASS = "en cours"
 const LEVEL_DESC = {
@@ -819,53 +824,99 @@ function shuffleArr(arr) {
   return copy;
 }
 
-// draws LEVEL_PER_TEST questions per level, mixing skills, ordered A1 -> C2
+// Pulls as many questions as available per TCF section, capped at official TCF limits:
+// Compréhension orale: 29 (25 min), Structures de la langue: 18 (15 min), Compréhension écrite: 29 (45 min)
 async function buildLevelTest() {
   const sims = await dbListSims(false);
   if (!sims.length) throw new Error('Aucune simulation publiée disponible.');
   const rows = await Promise.all(sims.map(s => dbGetSim(s.id).catch(() => null)));
-  const buckets = {}; CEFR.forEach(l => { buckets[l] = {}; });
-  let unleveled = 0;
+  const skillPools = { listening: [], grammar: [], reading: [] };
+
   rows.forEach((row, idx) => {
     if (!row || !row.data || !Array.isArray(row.data.questions)) return;
     const norm = normalizeData(row.data).data;
+    const simSkill = row.skill || 'other';
     norm.questions.forEach(q => {
-      const lvl = qLevel(q, row.level);
-      if (!lvl) { unleveled++; return; }
+      const targetSkill = FULL_TCF_QUOTA[simSkill] ? simSkill : (FULL_TCF_QUOTA[q.category] ? q.category : null);
+      if (!targetSkill) return;
+      const lvl = qLevel(q, row.level) || 'B1';
       const c = deep(q);
       c.level = lvl;
-      c.category = row.skill || q.category || 'general';
+      c.category = targetSkill;
       c.sourceSimTitle = row.title || ('Test ' + (idx + 1));
       c.sourceLevel = row.level || '';
       if (q.textIndex !== undefined && norm.texts[q.textIndex]) c._rawText = deep(norm.texts[q.textIndex]);
       if (q.audioIndex !== undefined && norm.audios[q.audioIndex]) c._rawAudio = deep(norm.audios[q.audioIndex]);
-      (buckets[lvl][c.category] || (buckets[lvl][c.category] = [])).push(c);
+      skillPools[targetSkill].push(c);
     });
   });
+
   const picked = [];
-  CEFR.forEach(l => {
-    const lists = shuffleArr(Object.keys(buckets[l])).map(k => shuffleArr(buckets[l][k]));
-    let n = 0, added = true;
-    while (n < LEVEL_PER_TEST && added) {
+  const sectionMeta = {};
+  let totalMinutes = 0;
+
+  FULL_TCF_ORDER.forEach(sk => {
+    const quota = FULL_TCF_QUOTA[sk];
+    const pool = skillPools[sk] || [];
+    const byLvl = {};
+    CEFR.forEach(l => { byLvl[l] = []; });
+    pool.forEach(item => { (byLvl[item.level] || byLvl.B1).push(item); });
+    CEFR.forEach(l => { byLvl[l] = shuffleArr(byLvl[l]); });
+
+    const chosen = [];
+    let added = true;
+    while (chosen.length < quota.count && added) {
       added = false;
-      for (const lst of lists) { if (n >= LEVEL_PER_TEST) break; const it = lst.pop(); if (it) { picked.push(it); n++; added = true; } }
+      for (const l of CEFR) {
+        if (chosen.length >= quota.count) break;
+        const item = byLvl[l].pop();
+        if (item) { chosen.push(item); added = true; }
+      }
     }
+    chosen.sort((a, b) => (LEVEL_RANK[a.level] || 3) - (LEVEL_RANK[b.level] || 3));
+    const secMinutes = chosen.length ? Math.max(1, Math.round(quota.minutes * (chosen.length / quota.count))) : 0;
+    sectionMeta[sk] = {
+      skill: sk,
+      label: quota.label,
+      available: pool.length,
+      count: chosen.length,
+      targetCount: quota.count,
+      minutes: chosen.length === quota.count ? quota.minutes : secMinutes,
+      targetMinutes: quota.minutes
+    };
+    if (chosen.length) totalMinutes += sectionMeta[sk].minutes;
+    chosen.forEach(item => {
+      item.sectionLabel = quota.label;
+      item.sectionMinutes = sectionMeta[sk].minutes;
+      picked.push(item);
+    });
   });
-  if (picked.length < 6) throw new Error(unleveled
-    ? 'Pas assez de questions avec un niveau (A1–C2). L’enseignant doit indiquer le niveau des simulations ou des questions.'
-    : 'Pas assez de questions disponibles pour constituer le test.');
+
+  if (!picked.length) throw new Error('Aucune question publiée trouvée pour Compréhension orale, Structures de la langue ou Compréhension écrite.');
 
   const out = { texts: [], audios: [], categoryNames: {}, questions: [],
     settings: cleanSettings({ intro: 'Écoutez attentivement, puis choisissez la meilleure réponse.', introLang: 'fr-FR', introRate: 1, introMode: 'audio', qDelaySec: 1 }) };
   picked.forEach(q => {
-    out.categoryNames[q.category] = SKILLS[q.category] || q.category;
+    out.categoryNames[q.category] = FULL_TCF_QUOTA[q.category] ? FULL_TCF_QUOTA[q.category].label : (SKILLS[q.category] || q.category);
     const c = deep(q);
     delete c._rawText; delete c._rawAudio; delete c.textIndex; delete c.audioIndex;
     if (q._rawText) { c.textIndex = out.texts.length; out.texts.push(q._rawText); }
     if (q._rawAudio) { c.audioIndex = out.audios.length; out.audios.push(q._rawAudio); }
     out.questions.push(c);
   });
-  return { id: null, title: 'Simulation complète TCF', skill: 'other', level: 'A1–C2', description: '', minutes: 0, published: true, isFullTcf: true, isLevelTest: true, data: out };
+  return {
+    id: null,
+    title: 'Simulation complète TCF',
+    skill: 'other',
+    level: 'A1–C2',
+    description: '',
+    minutes: totalMinutes,
+    sectionMeta,
+    published: true,
+    isFullTcf: true,
+    isLevelTest: true,
+    data: out
+  };
 }
 
 // fixed intro: nothing to configure
@@ -885,11 +936,11 @@ function showLevelTestIntro() {
     h('h2', { style: 'margin:12px 0 4px' }, 'Simulation complète TCF'),
     h('p', { class: 'sub' }, 'Un test progressif de A1 à C2 pour situer ton niveau de français.'),
     h('ul', { class: 'lv-rules' },
-      h('li', {}, 'Les questions deviennent de plus en plus difficiles, de A1 à C2.'),
-      h('li', {}, 'Une seule réponse par question, sans retour en arrière.'),
-      h('li', {}, 'Pas de correction pendant le test, pas de chronomètre.'),
-      h('li', {}, 'Les consignes et les documents sonores démarrent automatiquement ; le nombre d’écoutes peut être limité.'),
-      h('li', {}, 'À la fin : ton niveau, le détail de A1 à C2 et le détail par compétence.')),
+      h('li', {}, 'Compréhension orale : jusqu’à 29 questions (25 minutes) — tire toutes les questions disponibles jusqu’à ce plafond.'),
+      h('li', {}, 'Structures de la langue : jusqu’à 18 questions (15 minutes).'),
+      h('li', {}, 'Compréhension écrite : jusqu’à 29 questions (45 minutes).'),
+      h('li', {}, 'Progression de A1 à C2, une seule réponse par question, sans retour en arrière, avec chronomètre.'),
+      h('li', {}, 'À la fin : ton niveau CECR estimé, le détail de A1 à C2 et le détail par compétence.')),
     h('label', { class: 'f' }, 'Ton nom'), name,
     h('div', { class: 'row', style: 'margin-top:16px' }, go, h('button', { onclick: showHome }, 'Retour'))));
 }
@@ -1074,7 +1125,8 @@ function showIntro(sim, preview) {
 }
 function startRun(sim, idxs, mode, student, preview, noSave) {
   stopTimer();
-  run = { sim, idxs, mode, student, preview, noSave, i: 0, answers: new Array(idxs.length).fill(null), locked: new Array(idxs.length).fill(false), t0: Date.now(), left: sim.minutes && mode === 'exam' && !noSave ? sim.minutes * 60 : 0, auto: {}, finished: false };
+  const initLeft = (sim.minutes && (mode === 'exam' || mode === 'level') && !noSave) ? sim.minutes * 60 : 0;
+  run = { sim, idxs, mode, student, preview, noSave, i: 0, answers: new Array(idxs.length).fill(null), locked: new Array(idxs.length).fill(false), t0: Date.now(), left: initLeft, auto: {}, finished: false };
   if (run.left) timerId = setInterval(tick, 1000);
   renderQuestion();
 }
@@ -1086,7 +1138,13 @@ function renderQuestion() {
   const cats = d.categoryNames || {};
   const done = run.locked[k];
   const parts = [];
-  parts.push(h('div', { class: 'row', style: 'margin-bottom:8px' }, h('span', { class: 'sub' }, cats[q.category] || q.category), h('span', { class: 'sp' }), run.left || exam && run.sim.minutes ? h('span', { class: 'timer', id: 'timer' }, fmtTime(Math.max(0, run.left))) : null, h('span', { class: 'sub' }, 'Question ' + (k + 1) + ' / ' + n)));
+  const secProg = (() => {
+    if (!lvl) return 'Question ' + (k + 1) + ' / ' + n;
+    const sameCat = run.idxs.map((idx, pos) => ({ pos, cat: run.sim.data.questions[idx].category })).filter(x => x.cat === q.category);
+    const localIdx = sameCat.findIndex(x => x.pos === k) + 1;
+    return 'Épreuve ' + localIdx + '/' + sameCat.length + ' · Total ' + (k + 1) + '/' + n;
+  })();
+  parts.push(h('div', { class: 'row', style: 'margin-bottom:8px' }, h('span', { class: 'sub' }, cats[q.category] || q.category), h('span', { class: 'sp' }), run.left || exam && run.sim.minutes ? h('span', { class: 'timer', id: 'timer' }, fmtTime(Math.max(0, run.left))) : null, h('span', { class: 'sub' }, secProg)));
   parts.push(h('div', { class: 'bar', style: 'margin-bottom:14px' }, h('i', { style: 'width:' + Math.round((k + 1) / n * 100) + '%' })));
   if (exam && !lvl && n > 1) parts.push(h('div', { class: 'nav' }, run.idxs.map((_, j) => h('button', { class: (j === k ? 'cur' : run.answers[j] !== null ? 'done' : ''), onclick: () => { run.i = j; renderQuestion(); } }, j + 1))));
   if (q.definition) parts.push(h('div', { class: 'q-def' }, h('b', {}, 'Consigne de la question'), q.definition));
