@@ -1644,9 +1644,46 @@ async function openEditor(id) {
       ) : null,
       h('label', { class: 'f' }, 'Question text (shown with options)'), h('textarea', { rows: 2, value: q.prompt, oninput: e => { q.prompt = e.target.value; if (q.isTtsQuestion && !q.ttsText) q.ttsText = e.target.value; mark(); } }),
       h('label', { class: 'f' }, 'Options (select the correct one)'),
-      q.options.map((o, j) => h('div', { class: 'oprow' }, h('input', { type: 'radio', name: 'c' + i + '_' + Math.random(), checked: q.correctIndex === j, onchange: () => { q.correctIndex = j; mark(); } }), h('input', { value: o, oninput: e => { q.options[j] = e.target.value; mark(); } }),
-        h('button', { class: 'small danger', disabled: q.options.length <= 2, onclick: () => { q.options.splice(j, 1); if (q.correctIndex === j) q.correctIndex = 0; else if (q.correctIndex > j) q.correctIndex--; mark(); paint(); } }, '×'))),
-      h('button', { class: 'small', onclick: () => { q.options.push(''); mark(); paint(); } }, '+ Option'),
+      q.options.map((o, j) => {
+        const fileInp = h('input', {
+          type: 'file',
+          accept: 'image/*',
+          class: 'hidden',
+          onchange: ev => {
+            const f = ev.target.files && ev.target.files[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              const img = new Image();
+              img.onload = () => {
+                const maxW = 480, maxH = 320;
+                let w = img.width, hgt = img.height;
+                const scale = Math.min(1, maxW / w, maxH / hgt);
+                w = Math.max(1, Math.round(w * scale));
+                hgt = Math.max(1, Math.round(hgt * scale));
+                const cv = document.createElement('canvas');
+                cv.width = w; cv.height = hgt;
+                cv.getContext('2d').drawImage(img, 0, 0, w, hgt);
+                q.options[j] = cv.toDataURL('image/jpeg', 0.82);
+                mark(); paint();
+              };
+              img.src = reader.result;
+            };
+            reader.readAsDataURL(f);
+          }
+        });
+        const thumb = isImgSrc(o)
+          ? h('img', { src: o, alt: '', style: 'height:38px;width:54px;object-fit:cover;border-radius:6px;border:1px solid var(--line)' })
+          : null;
+        return h('div', { class: 'oprow' },
+          h('input', { type: 'radio', name: 'c' + i + '_' + Math.random(), checked: q.correctIndex === j, onchange: () => { q.correctIndex = j; mark(); } }),
+          thumb,
+          h('input', { value: o, placeholder: 'Option text or image URL/path (e.g. images/q8a.jpg)', oninput: e => { q.options[j] = e.target.value; mark(); } }),
+          h('button', { type: 'button', class: 'small', title: 'Upload image file', onclick: () => fileInp.click() }, '🖼'),
+          fileInp,
+          h('button', { class: 'small danger', disabled: q.options.length <= 2, onclick: () => { q.options.splice(j, 1); if (q.correctIndex === j) q.correctIndex = 0; else if (q.correctIndex > j) q.correctIndex--; mark(); paint(); } }, '×')
+        );
+      }),
       h('label', { class: 'f' }, 'Explanation (shown after answering)'), h('textarea', { rows: 2, value: q.explanation || '', oninput: e => { q.explanation = e.target.value; mark(); } }));
   }
   async function save() {
